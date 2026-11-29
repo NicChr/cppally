@@ -58,6 +58,7 @@ For example, `r_psxct(2026, 1, 30, 12, 0, 0).add<"months">(1, roll::boundary)` (
 - `tzone()` - Returns the timezone as a C string (`const char*`)
 - `is_utc()` - Returns whether the timezone is UTC
 - `utc_offset()` - Returns the UTC offset in seconds
+- `offset_abbrev()` - Returns the abbreviation of the UTC offset in effect (e.g. BST, GMT, etc.)
 - `with_tzone()` - Same UTC time, new timezone
 - `replace_tzone()` - Same clock time, new timezone (usually a different UTC time)
 - `using_clock()` - Apply a function to the clock time
