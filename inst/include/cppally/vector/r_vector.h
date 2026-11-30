@@ -496,6 +496,19 @@ struct r_vec {
     cache_zone();
   }
 
+  // Copy core attributes from source vector.
+  // For r_vec these include class (Date, POSIXct, integer64) and tzone (POSIXct).
+  // class is skipped because it is assumed to be an immutable part of the C++ type.
+  template <RVal U>
+  void copy_core_attrs_from(const r_vec<U>& source) {
+    if constexpr (RPsxctType<T> && RPsxctType<U>){
+      if (m_zone == source.m_zone){
+        return;
+      }
+      set_tzone(source.tzone());
+    }
+  }
+
   // ----- Names -----
 
   private:
@@ -955,9 +968,7 @@ struct r_vec {
     static_assert(!internal::fold_result<acc_t>::stops,
                   "cumulative_reduce combiner must not short-circuit (no `done()`)");
     r_vec<acc_t> out(length() - from);
-    if constexpr (RPsxctType<acc_t> && RPsxctType<T>) {
-      out.set_tzone(tzone());
-    }
+    out.copy_core_attrs_from(*this);
     r_size_t k = 0;
     reduce([&](const acc_t& acc, T x){
       acc_t next = (na_skip && is_na(x)) ? acc : fn(acc, x);
@@ -976,9 +987,7 @@ struct r_vec {
       return as<r_vec<acc_t>>(*this);
     }
     r_vec<acc_t> out(n);
-    if constexpr (RPsxctType<acc_t> && RPsxctType<T>) {
-      out.set_tzone(tzone());
-    }
+    out.copy_core_attrs_from(*this);
     acc_t acc = as<acc_t>(view(0));
     out.set(r_size_t{0}, acc);
     for (r_size_t i = 1; i < n; ++i){
@@ -1047,9 +1056,9 @@ struct r_vec {
     if (n_remove == 0){
       return *this;
     } else if (n_remove == n){
-      return r_vec<T>();
+      return new_sibling_vector(0);
     } else {
-      r_vec<T> out(n - n_remove);
+      r_vec<T> out = new_sibling_vector(n - n_remove);
       r_size_t k = 0;
 
       for (r_size_t i = 0; i < n; ++i){
@@ -1166,6 +1175,7 @@ struct r_vec {
       if (has_names()){
         resized_vec.set_names(names().resize(n));
       }
+      resized_vec.copy_core_attrs_from(*this);
       return resized_vec;
     }
   }
@@ -1307,6 +1317,7 @@ struct r_vec {
     if (has_names()){
       out.set_names(names().rep_len(n));
     }
+    out.copy_core_attrs_from(*this);
     return out;
   }
 
@@ -1401,6 +1412,13 @@ struct r_vec {
   }
 
   private:
+
+  // New vector with core attributes of *this kept (e.g. tzone)
+  [[nodiscard]] r_vec<T> new_sibling_vector(r_size_t n) const {
+    r_vec<T> out(n);
+    out.copy_core_attrs_from(*this);
+    return out;
+  }
 
   #if R_VERSION >= R_Version(4, 5, 0)
     // Does *this have R attributes?

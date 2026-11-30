@@ -68,9 +68,7 @@ auto pmap_impl(F fn, const r_vec<T>& vec) {
   const r_size_t n = vec.length();
 
   r_vec<out_t> out(n);
-  if constexpr (RPsxctType<out_t> && RPsxctType<T>) {
-    out.set_tzone(vec.tzone());
-  }
+  out.copy_core_attrs_from(vec);
 
   if (n == 0){
     return out;
@@ -109,9 +107,7 @@ auto pmap_impl(F fn, const r_vec<T>& vec1, const r_vec<U>& vec2) {
   const r_size_t n = pmap_extent(lens, recycle);
 
   r_vec<out_t> out(n);
-  if constexpr (RPsxctType<out_t> && RPsxctType<T>) {
-    out.set_tzone(vec1.tzone());
-  }
+  out.copy_core_attrs_from(vec1);
 
   if (n == 0){
     return out;
@@ -202,13 +198,9 @@ auto pmap_impl(F fn, const r_vec<Ts>&... vecs) {
     const r_size_t n = pmap_extent(lens, recycle);
 
     r_vec<out_t> out(n);
-    if constexpr (RPsxctType<out_t>) {
-      [&]<typename T0, typename... Rest>(const r_vec<T0>& first, const r_vec<Rest>&...) {
-        if constexpr (RPsxctType<T0>) {
-          out.set_tzone(first.tzone());
-        }
-      }(vecs...);
-    }
+    [&]<typename T0, typename... Rest>(const r_vec<T0>& first, const r_vec<Rest>&...) {
+      out.copy_core_attrs_from(first);
+    }(vecs...);
 
     if (n == 0){
       return out;

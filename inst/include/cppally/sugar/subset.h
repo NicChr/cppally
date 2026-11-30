@@ -179,6 +179,7 @@ T subset(const T& x, const r_vec<U>& indices, bool invert = false, bool check = 
     } else {
       out = pmap_parallel_simd([&x](U idx){ return x.view(static_cast<r_size_t>(unwrap(idx)));}, indices);
     }
+    out.copy_core_attrs_from(x);
 
     r_vec<r_str_view> nms = x.names();
     if (!nms.is_null()){

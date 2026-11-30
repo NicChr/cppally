@@ -80,7 +80,9 @@ r_vec<T> range(const r_vec<T>& x, bool na_rm = false){
     r_size_t n = x.length();
 
     if (n == 0){
-        return r_vec<T>( { na<T>(), na<T>() } );
+        r_vec<T> out( { na<T>(), na<T>() } );
+        out.copy_core_attrs_from(x);
+        return out;
     }
 
     unwrap_t<T> lo_ = unwrap(r_limits<T>::max());
@@ -123,7 +125,9 @@ r_vec<T> range(const r_vec<T>& x, bool na_rm = false){
         }
     }
     
-    return r_vec<T>( { T(lo_), T(hi_) } );
+    r_vec<T> out( { T(lo_), T(hi_) } );
+    out.copy_core_attrs_from(x);
+    return out;
 }
 
 template <RStringType T>

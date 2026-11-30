@@ -65,6 +65,7 @@ T unique(const T& x) {
   for (r_size_t i = 0; i < n_unq; ++i) {
     out.set(i, x.unsafe_reconstruct_view(uniques[i]));
   }
+  out.copy_core_attrs_from(x);
   return out;
 }
 

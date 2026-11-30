@@ -769,7 +769,11 @@ requires requires (T&& v, r_size_t i) { order(v); v.get(i);}
             return std::move(x);
         }
     }
-    return pmap_parallel_simd([&](r_int a){ return x.view(unwrap(a));}, std::move(o));
+    auto out = pmap_parallel_simd([&](r_int a){ return x.view(unwrap(a));}, std::move(o));
+    if constexpr (requires { out.copy_core_attrs_from(x); }){
+        out.copy_core_attrs_from(x);
+    }
+    return out;
 }
 
 }
