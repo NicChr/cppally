@@ -1,4 +1,5 @@
 #include "cppallytest.h"
+#include <cppally.hpp>
 using namespace cppally;
 
 // Set TZ envvar to America/New_York before testing.
@@ -329,4 +330,50 @@ void test_timezones(){
     expect_identical(overlap_clock.replace_tzone("America/New_York", roll::none, roll::backward), r_psxct(2024, 11, 3, 5, 30, 0.0), "replace_tzone into the overlap, earlier (EDT)");
     // 2024-11-03 01:30 UTC, zone replaced by New York = 01:30 (overlap), forward -> 01:30 EST
     expect_identical(overlap_clock.replace_tzone("America/New_York", roll::none, roll::forward), r_psxct(2024, 11, 3, 6, 30, 0.0), "replace_tzone into the overlap, later (EST)");
+}
+
+// tzone is preserved in vector operations where possible
+[[cppally::register]]
+void test_vector_tzone_preservation(){
+
+    r_str tz("Europe/London");
+    r_vec<r_psxct> x({r_psxct(2024, 3, 3, 0, 0, 0.0), r_psxct(2024, 3, 1, 0, 0, 0.0), r_psxct(2024, 3, 3, 0, 0, 0.0), r_psxct(2024, 3, 2, 0, 0, 0.0)});
+    x.set_tzone(tz);
+
+    auto check_tz_kept = [&](const r_vec<r_psxct>& v, const char* what){
+        expect_identical(v.tzone(), tz, what);
+    };
+    auto last = [](r_psxct, r_psxct b){ return b; };
+
+    r_vec<r_int> idx({r_int(1), r_int(3)});
+    check_tz_kept(subset(x, idx), "subset");
+    check_tz_kept(sort(x), "sort");
+    check_tz_kept(unique(x), "unique");
+    check_tz_kept(x.rep_len(6), "rep_len");
+    check_tz_kept(x.resize(6), "resize");
+    check_tz_kept(x.remove(x.get(1)), "remove");
+    check_tz_kept(x.rep_len(1).remove(x.get(0)), "remove all");
+    check_tz_kept(range(x), "range");
+    check_tz_kept(range(x.resize(0)), "range of empty");
+
+    check_tz_kept(pmap([](r_psxct a){ return a; }, x), "pmap 1 vector");
+    check_tz_kept(pmap([](r_psxct a, r_psxct){ return a; }, x, x), "pmap 2 vectors");
+    check_tz_kept(pmap([](r_psxct a, r_psxct, r_psxct){ return a; }, x, x, x), "pmap 3 vectors");
+
+    check_tz_kept(x.cumulative_reduce(last), "cumulative_reduce");
+    check_tz_kept(x.cumulative_reduce(last, x.get(0)), "cumulative_reduce with init");
+
+    groups g = make_groups(r_vec<r_int>({r_int(1), r_int(0), r_int(1), r_int(0)}));
+    groups g1 = make_groups(r_vec<r_int>(4, r_int(0)));
+    check_tz_kept(reduce_by_group(x, g, last), "reduce_by_group");
+    check_tz_kept(reduce_by_group(x, g, last, x.get(0)), "reduce_by_group with init");
+
+    bool buffers_zoned = true;
+    auto first = [&](const r_vec<r_psxct>& v){
+        buffers_zoned = buffers_zoned && identical(v.tzone(), tz);
+        return v.get(0);
+    };
+    check_tz_kept(apply_by_group(x, g, first), "apply_by_group");
+    check_tz_kept(apply_by_group(x, g1, first), "apply_by_group with 1 group");
+    expect_identical(r_lgl(buffers_zoned), r_lgl(true), "apply_by_group passes zoned groups to fn");
 }

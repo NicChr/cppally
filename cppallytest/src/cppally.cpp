@@ -1639,6 +1639,14 @@ extern "C" attribute_visible SEXP _cppallytest_test_timezones() {
   return R_NilValue;
   END_CPPALLY
 }
+// test_zones.cpp
+void test_vector_tzone_preservation();
+extern "C" attribute_visible SEXP _cppallytest_test_vector_tzone_preservation() {
+  BEGIN_CPPALLY
+  ::test_vector_tzone_preservation();
+  return R_NilValue;
+  END_CPPALLY
+}
 
 // Default arguments
 
@@ -1915,6 +1923,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_cppallytest_test_unique",                       (DL_FUNC) &_cppallytest_test_unique,                       1},
     {"_cppallytest_test_valgrind",                     (DL_FUNC) &_cppallytest_test_valgrind,                     0},
     {"_cppallytest_test_var",                          (DL_FUNC) &_cppallytest_test_var,                          2},
+    {"_cppallytest_test_vector_tzone_preservation",    (DL_FUNC) &_cppallytest_test_vector_tzone_preservation,    0},
     {"_cppallytest_vec_is_na",                         (DL_FUNC) &_cppallytest_vec_is_na,                         1},
     {"_cppallytest_vector1",                           (DL_FUNC) &_cppallytest_vector1,                           1},
     {"_cppallytest_vector2",                           (DL_FUNC) &_cppallytest_vector2,                           1},
