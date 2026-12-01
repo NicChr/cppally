@@ -125,6 +125,12 @@ year_start.add<"years">(1);                          // 2027-01-01 UTC
 year_start.add<"years", timeline::stopwatch>(1);     // 2027-01-01 05:49:12 UTC
 ```
 
+Users of the R package lubridate might be surprised to find a small difference in the number of 
+seconds in an average month. `lubridate::dmonths(1)` is 2629800 seconds whereas a cppally stopwatch month is 
+2629746 seconds. lubridate uses the Julian calendar (365.25 days/year) for `dmonths()` and `dyears()`, 
+whereas cppally uses the Gregorian calendar (365.2425 days/year), 
+which also matches `std::chrono::months` and `std::chrono::years`.
+
 ### Date-time comparisons
 
 `==` and `identical()` compare UTC time as before, so an `r_psxct` in one 
