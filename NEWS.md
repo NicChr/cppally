@@ -126,8 +126,9 @@ year_start.add<"years", timeline::stopwatch>(1);     // 2027-01-01 05:49:12 UTC
 ```
 
 Users of the R package lubridate might be surprised to find a small difference in the number of 
-seconds in an average month. `lubridate::dmonths(1)` is 2629800 seconds whereas a cppally stopwatch month is 
-2629746 seconds. lubridate uses the Julian calendar (365.25 days/year) for `dmonths()` and `dyears()`, 
+seconds in an average month. A lubridate duration month `lubridate::dmonths(1)` is 2629800 seconds 
+whereas a cppally stopwatch month is 2629746 seconds. 
+lubridate uses the Julian calendar (365.25 days/year) for `dmonths()` and `dyears()`, 
 whereas cppally uses the Gregorian calendar (365.2425 days/year), 
 which also matches `std::chrono::months` and `std::chrono::years`.
 
@@ -136,6 +137,15 @@ which also matches `std::chrono::months` and `std::chrono::years`.
 `==` and `identical()` compare UTC time as before, so an `r_psxct` in one 
 timezone is identical to an `r_psxct` in a different timezone, 
 provided they have the same UTC time.
+
+### Core attributes
+
+- New `r_vec` member `copy_core_attrs_from`. This copies the attributes of 
+a vector that make up its identity. Currently, this is "tzone" for date-time vectors (`r_vec<r_psxct>`), 
+and "class" for Date vectors (`r_vec<r_date>`), date-time vectors (`r_vec<r_psxct>`), 
+and 64-bit integer vectors (`r_vec<r_int64>`). Since class is fixed by the C++ type, 
+in practice this only copies "tzone" between date-time vectors. For all other types 
+it's a no-op, making it safe to call in generic code.
 
 ## Default arguments
 
