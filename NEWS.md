@@ -12,6 +12,15 @@ directly into a UTF-8 marked `r_str`. They are now translated to UTF-8 first.
 qualified (e.g. `roll::away`) and will not implicitly convert to plain 
 integer types like `int`.
 
+- `r_psxct` is now timezone aware. Previously all date-times were treated 
+as UTC. Now date-times can be handled in other timezones (from IANA tzdb). 
+Any operation that requires a clock time (e.g. `hour()`) may return a different 
+result than before. 
+
+- A missing "tzone" attribute used to mean UTC, it now means the session timezone.
+
+- An unrecognised timezone now results in `NA` instead of being treated as UTC.
+
 ## Improvements
 
 - `cpp_source()` now runs `[[cppally::init]]` calls when the code is loaded.
