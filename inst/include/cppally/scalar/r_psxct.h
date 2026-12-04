@@ -297,26 +297,19 @@ struct r_psxct {
         return zoned_psxct(static_cast<double>(sys.time_since_epoch().count()) + (at_boundary ? 0.0 : clock.chrono_frac()));
     }
     
-    // For blocks <= 1 hour, use roll::offset, otherwise roll::backward
-    template <string_literal Unit>
-    static constexpr roll rounding_on_ambiguous() noexcept {
+    template <string_literal Unit, bool Ceiling, typename F>
+    CPPALLY_NOINLINE constexpr r_psxct rounding_impl(F fn) const noexcept {
         constexpr std::string_view unit = internal::normalised_time_unit<Unit>.view();
         constexpr bool period_unit = unit == "days" || unit == "weeks" || unit == "months" || unit == "years";
-        return period_unit ? roll::backward : roll::offset;
-    }
-
-    template <string_literal Unit, typename F>
-    CPPALLY_NOINLINE constexpr r_psxct rounding_impl(F fn) const noexcept {
         r_psxct cl = to_clock();
         r_psxct rounded_cl = fn(cl);
-        int32_t ref = 0;
-        const int32_t* reference_offset = offset_from_clock(cl, ref);
-        r_psxct out = from_clock(rounded_cl, roll::boundary, rounding_on_ambiguous<Unit>(), reference_offset);
-        // Adjust if ceiling(x) < x or floor(x) > x, i.e. the clock and the instant moved in opposite directions (NA skips)
-        r_dbl clock_delta = rounded_cl.seconds_since_epoch() - cl.seconds_since_epoch();
-        r_dbl delta = out.seconds_since_epoch() - seconds_since_epoch();
-        if (unwrap(clock_delta * delta) < 0.0) [[unlikely]] {
-            out = from_clock(rounded_cl, roll::boundary, clock_delta > 0.0 ? roll::forward : roll::backward, reference_offset);
+        double clock_delta = rounded_cl.epoch_offset() - cl.epoch_offset();
+        bool up = clock_delta > 0.0 || (Ceiling && clock_delta == 0.0);
+        r_psxct out = from_clock(rounded_cl, roll::boundary, (period_unit || up) ? roll::backward : roll::forward);
+        // Adjust if ceiling(x) < x or floor(x) > x
+        double delta = out.epoch_offset() - epoch_offset();
+        if (up ? delta < 0.0 : delta > 0.0) [[unlikely]] {
+            out = from_clock(rounded_cl, roll::boundary, up ? roll::forward : roll::backward);
         }
         return out;
     }
@@ -603,7 +596,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return rounding_impl<Unit>([&](r_psxct cl){ return cl.template floor<Unit>(week_start); });
+            return rounding_impl<Unit, false>([&](r_psxct cl){ return cl.template floor<Unit>(week_start); });
         }
 
         using namespace std::chrono;
@@ -649,7 +642,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return rounding_impl<Unit>([&](r_psxct cl){ return cl.template ceiling<Unit>(week_start); });
+            return rounding_impl<Unit, true>([&](r_psxct cl){ return cl.template ceiling<Unit>(week_start); });
         }
 
         r_psxct lower = floor<Unit>(week_start);
@@ -674,7 +667,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return rounding_impl<Unit>([&](r_psxct cl){ return cl.template round<Unit>(week_start); });
+            return rounding_impl<Unit, false>([&](r_psxct cl){ return cl.template round<Unit>(week_start); });
         }
 
         r_psxct lower = floor<Unit>(week_start);
