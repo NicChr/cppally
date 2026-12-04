@@ -950,9 +950,9 @@ r_psxct get_now(){
 ``` r
 
 get_today()
-#> [1] "2026-11-28"
+#> [1] "2026-12-04"
 get_now()
-#> [1] "2026-11-28 15:27:27 UTC"
+#> [1] "2026-12-04 17:13:56 UTC"
 ```
 
 **Note:** `r_psxct` currently only supports UTC and no other time-zones.
@@ -1343,7 +1343,7 @@ r_date r_get_today(){
 ``` r
 
 r_get_today()
-#> [1] "2026-11-28"
+#> [1] "2026-12-04"
 ```
 
 To get a function from a specific package, use `pkg_env`, a helper that

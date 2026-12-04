@@ -200,8 +200,8 @@ mark(
 #> # A tibble: 2 × 6
 #>   expression                           min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr>                      <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 cppally_sample_int_with_replac… 220.97µs 256.68µs     3850.     391KB    27.9 
-#> 2 base_sample_int_with_replaceme…   1.87ms   1.89ms      529.     391KB     4.13
+#> 1 cppally_sample_int_with_replac… 164.15µs  321.5µs     3104.     391KB    22.2 
+#> 2 base_sample_int_with_replaceme…   2.19ms   2.32ms      428.     391KB     4.14
 ```
 
 In this simple benchmark we achieve a large speed improvement over base
@@ -407,8 +407,8 @@ mark(
 #> # A tibble: 2 × 6
 #>   expression      min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr> <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 cppally      19.1ms   19.3ms      51.3    15.4MB     33.0
-#> 2 base_r       52.8ms   53.4ms      18.7    23.1MB     65.5
+#> 1 cppally      22.7ms   22.9ms      42.9    15.4MB     31.2
+#> 2 base_r       63.2ms   63.3ms      15.8    23.1MB     47.4
 ```
 
 The hand-tuned bootstrap mean naturally is faster.
@@ -423,8 +423,8 @@ mark(
 #> # A tibble: 2 × 6
 #>   expression                      min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr>                 <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 boot_mean_cppally(x, 2000)  19.21ms   19.5ms      50.9    15.4MB     32.7
-#> 2 boot_mean(x, 2000)           2.19ms    2.2ms     454.     21.8KB      0
+#> 1 boot_mean_cppally(x, 2000)  22.87ms   23.4ms      42.5    15.4MB     28.3
+#> 2 boot_mean(x, 2000)           3.12ms   3.13ms     309.     21.8KB      0
 ```
 
 ### A flexible and fast bootstrapper
@@ -523,8 +523,8 @@ mark(
 #> # A tibble: 2 × 6
 #>   expression               min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr>          <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 boot_mean(x, 2000)    2.19ms    2.2ms      450.    15.7KB        0
-#> 2 boot_mean2(x, 2000)   2.81ms   2.82ms      353.    23.5KB        0
+#> 1 boot_mean(x, 2000)    3.12ms   3.13ms      319.    15.7KB        0
+#> 2 boot_mean2(x, 2000)   3.62ms   3.63ms      270.    23.5KB        0
 ```
 
 Almost as fast as the hand-tuned version, which is a nice result given

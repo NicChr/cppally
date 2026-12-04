@@ -49,8 +49,10 @@
 </ul></div>
 <div class="section level3">
 <h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
-<ul><li>
-<code>roll</code> has been changed from an <code>enum</code> to an <code>enum class</code>. Values must be qualified (e.g. <code>roll::away</code>) and will not implicitly convert to plain integer types like <code>int</code>.</li>
+<ul><li><p><code>roll</code> has been changed from an <code>enum</code> to an <code>enum class</code>. Values must be qualified (e.g. <code>roll::away</code>) and will not implicitly convert to plain integer types like <code>int</code>.</p></li>
+<li><p><code>r_psxct</code> is now timezone aware. Previously all date-times were treated as UTC. Now date-times can be handled in other timezones (from IANA tzdb). Any operation that requires a clock time (e.g. <code>hour()</code>) may return a different result than before.</p></li>
+<li><p>A missing “tzone” attribute used to mean UTC, it now means the session timezone.</p></li>
+<li><p>An unrecognised timezone now results in <code>NA</code> instead of being treated as UTC.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="improvements-development-version">Improvements<a class="anchor" aria-label="anchor" href="#improvements-development-version"></a></h3>
@@ -67,13 +69,14 @@
 </div>
 <div class="section level4">
 <h4 id="opting-out-of-the-timezone-database-development-version">Opting out of the timezone database<a class="anchor" aria-label="anchor" href="#opting-out-of-the-timezone-database-development-version"></a></h4>
-<p>Packages that need only UTC can opt out with <code><a href="../reference/use_without_tzdb.html">cppally::use_without_tzdb()</a></code>, a function that defines the <code>CPPALLY_WITHOUT_TZDB</code> flag. This can speed up compilation and reduce binary sizes. With this flag enabled, everything works the same except for non-UTC clock times, e.g. <code>hour()</code> on an <code>r_psxct</code> with timezone <code>"Europe/London"</code> returns <code>NA</code>.</p>
+<p>Packages that do not need date-times or only need UTC can opt out with <code><a href="../reference/use_without_tzdb.html">cppally::use_without_tzdb()</a></code>, a function that defines the <code>CPPALLY_WITHOUT_TZDB</code> flag. This can speed up compilation and reduce binary sizes. With this flag enabled, everything works the same except for non-UTC clock times, e.g. <code>hour()</code> on an <code>r_psxct</code> with timezone <code>"Europe/London"</code> returns <code>NA</code>.</p>
 </div>
 <div class="section level4">
 <h4 id="ambiguous-and-non-existent-clock-times-development-version">Ambiguous and non-existent clock times<a class="anchor" aria-label="anchor" href="#ambiguous-and-non-existent-clock-times-development-version"></a></h4>
-<p>Ambiguous and non-existent clock times produce <code>NA</code> by default. Specify a <code>roll</code> option to either <code>on_impossible</code> or <code>on_ambiguous</code> to handle these.</p>
+<p>Ambiguous and non-existent clock times produce <code>NA</code> by default (except when rounding). Specify a <code>roll</code> option to either <code>on_impossible</code> or <code>on_ambiguous</code> to handle these.</p>
 <p>New option <code>roll::boundary</code> that rolls to the start of the interval after the transition (start of next month or new UTC offset).</p>
 <p>For example, <code>r_psxct(2026, 1, 30, 12, 0, 0).add&lt;"months"&gt;(1, roll::boundary)</code> (30 Jan noon) returns <code>r_psxct(2026, 3, 1, 0, 0, 0)</code> (1 Mar midnight), whereas <code>r_psxct(2026, 1, 30, 12, 0, 0).add&lt;"months"&gt;(1, roll::forward)</code> returns <code>r_psxct(2026, 3, 1, 12, 0, 0)</code> (1 Mar noon), preserving the time of day.</p>
+<p>New option <code>roll::offset</code> that uses the original date-time’s UTC offset to resolve ambiguous and non-existent date-times. For example, consider calling <code>using_clock()</code> with <code>on_ambiguous = roll::offset</code> on a date-time with offset BST. If the operation lands in an ambiguous DST overlap, <code>roll::offset</code> resolves to the BST reading of that clock time. Likewise if the date-time started in GMT and the clock operation landed in the overlap, it resolves to the GMT reading. If neither side of the overlap contains the original offset, then <code>NA</code> is returned.</p>
 </div>
 <div class="section level4">
 <h4 id="new-r_psxct-members-development-version">New <code>r_psxct</code> members<a class="anchor" aria-label="anchor" href="#new-r_psxct-members-development-version"></a></h4>
@@ -83,6 +86,8 @@
 <code>is_utc()</code> - Returns whether the timezone is UTC</li>
 <li>
 <code>utc_offset()</code> - Returns the UTC offset in seconds</li>
+<li>
+<code>offset_abbrev()</code> - Returns the abbreviation of the UTC offset in effect (e.g. BST, GMT, etc.)</li>
 <li>
 <code>with_tzone()</code> - Same UTC time, new timezone</li>
 <li>
@@ -98,7 +103,7 @@
 <li>
 <code>timeline::clock</code>: Uses clock time for time arithmetic, which sometimes produces ambiguous or non-existent results</li>
 <li>
-<code>timeline::stopwatch</code>: Always uses Unix seconds for time arithmetic</li>
+<code>timeline::stopwatch</code>: Shifts date-times by elapsed seconds, avoiding ambiguous and non-existent results. Units have a fixed number of seconds (e.g. months are 2629746 seconds).</li>
 </ul><p><code>timeline::automatic</code> is the default and doesn’t need to be specified.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>x<span class="op">.</span>add<span class="op">&lt;</span><span class="st">"hours"</span><span class="op">&gt;(</span><span class="dv">1</span><span class="op">)</span>   <span class="co">// time moves forward by 3600 seconds</span></span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>x<span class="op">.</span>add<span class="op">&lt;</span><span class="st">"months"</span><span class="op">&gt;(</span><span class="dv">1</span><span class="op">)</span>  <span class="co">// clock moves forward by 1 month</span></span></code></pre></div>
@@ -128,11 +133,16 @@
 <div class="sourceCode" id="cb6"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>r_psxct year_start<span class="op">(</span><span class="dv">2026</span><span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>year_start<span class="op">.</span>add<span class="op">&lt;</span><span class="st">"years"</span><span class="op">&gt;(</span><span class="dv">1</span><span class="op">);</span>                          <span class="co">// 2027-01-01 UTC</span></span>
 <span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>year_start<span class="op">.</span>add<span class="op">&lt;</span><span class="st">"years"</span><span class="op">,</span> timeline<span class="op">::</span>stopwatch<span class="op">&gt;(</span><span class="dv">1</span><span class="op">);</span>     <span class="co">// 2027-01-01 05:49:12 UTC</span></span></code></pre></div>
+<p>Users of the R package lubridate might be surprised to find a small difference in the number of seconds in an average month. A lubridate duration month <code>lubridate::dmonths(1)</code> is 2629800 seconds whereas a cppally stopwatch month is 2629746 seconds. lubridate uses the Julian calendar (365.25 days/year) for <code>dmonths()</code> and <code>dyears()</code>, whereas cppally uses the Gregorian calendar (365.2425 days/year), which also matches <code>std::chrono::months</code> and <code>std::chrono::years</code>.</p>
 </div>
 <div class="section level4">
 <h4 id="date-time-comparisons-development-version">Date-time comparisons<a class="anchor" aria-label="anchor" href="#date-time-comparisons-development-version"></a></h4>
 <p><code>==</code> and <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> compare UTC time as before, so an <code>r_psxct</code> in one timezone is identical to an <code>r_psxct</code> in a different timezone, provided they have the same UTC time.</p>
 </div>
+<div class="section level4">
+<h4 id="core-attributes-development-version">Core attributes<a class="anchor" aria-label="anchor" href="#core-attributes-development-version"></a></h4>
+<ul><li>New <code>r_vec</code> member <code>copy_core_attrs_from</code>. This copies the attributes of a vector that make up its identity. Currently, this is “tzone” for date-time vectors (<code>r_vec&lt;r_psxct&gt;</code>), and “class” for Date vectors (<code>r_vec&lt;r_date&gt;</code>), date-time vectors (<code>r_vec&lt;r_psxct&gt;</code>), and 64-bit integer vectors (<code>r_vec&lt;r_int64&gt;</code>). Since class is fixed by the C++ type, in practice this only copies “tzone” between date-time vectors. For all other types it’s a no-op, making it safe to call in generic code.</li>
+</ul></div>
 </div>
 <div class="section level3">
 <h3 id="default-arguments-development-version">Default arguments<a class="anchor" aria-label="anchor" href="#default-arguments-development-version"></a></h3>
