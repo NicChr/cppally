@@ -159,7 +159,7 @@ void test_timezones(){
     // 2024-10-27 00:50:15.25 BST + 40 clock minutes = 01:30:15.25 (overlap), boundary -> 01:00:00 GMT
     expect_identical(overlap_frac.using_clock(add_clock_40_minutes, roll::none, roll::boundary), r_psxct(2024, 10, 27, 1, 0, 0.0), "clock minutes into the overlap, boundary drops the fraction");
 
-    // Flooring: days on the wall clock, hours by the wall clock's distance to the hour (never ambiguous)
+    // Flooring: on the wall clock, gaps go to the transition, overlaps keep x's side (sub-day) or the first occurrence (days and up)
 
     r_psxct london_fall_noon(2024, 10, 27, 12, 0, 0.0, "Europe/London"); // GMT
     // 2024-10-27 12:00 GMT floored to the day = 00:00 BST
@@ -167,27 +167,85 @@ void test_timezones(){
 
     // Havana's transitions are at midnight: 00:00 doesn't exist on 2024-03-10 and happens twice on 2024-11-03
     r_psxct havana_gap_noon = r_psxct(2024, 3, 10, 16, 0, 0.0).with_tzone("America/Havana"); // 12:00 CDT
-    // 2024-03-10 12:00 CDT floored to the day = 00:00 (gap) -> NA
-    expect_identical(havana_gap_noon.floor<"days">(), r_psxct::na(), "period day floor into the gap");
-    // 2024-03-10 12:00 CDT floored to the day = 00:00 (gap), forward -> 01:00 CDT
-    expect_identical(havana_gap_noon.floor<"days">(7, roll::forward), r_psxct(2024, 3, 10, 5, 0, 0.0, "UTC"), "period day floor into the gap, forward is the transition here");
+    // 2024-03-10 12:00 CDT floored to the day = 00:00 (gap) -> 01:00 CDT, the day's first instant
+    expect_identical(havana_gap_noon.floor<"days">(), r_psxct(2024, 3, 10, 5, 0, 0.0, "UTC"), "period day floor into the gap is the transition");
+    // 2024-03-09 12:00 CST ceilinged to the day = 00:00 (gap) -> 01:00 CDT
+    r_psxct havana_pre_gap_noon = r_psxct(2024, 3, 9, 17, 0, 0.0).with_tzone("America/Havana"); // 12:00 CST
+    expect_identical(havana_pre_gap_noon.ceiling<"days">(), r_psxct(2024, 3, 10, 5, 0, 0.0, "UTC"), "period day ceiling into the gap is the transition");
 
     r_psxct havana_overlap = r_psxct(2024, 11, 3, 5, 30, 0.0).with_tzone("America/Havana"); // 00:30 CST, the second 00:30
-    // 2024-11-03 00:30 CST floored to the day = 00:00 (overlap) -> NA
-    expect_identical(havana_overlap.floor<"days">(), r_psxct::na(), "period day floor into the overlap");
-    // 2024-11-03 00:30 CST floored to the day = 00:00 (overlap), nearest -> 00:00 CST
-    expect_identical(havana_overlap.floor<"days">(7, roll::none, roll::nearest), r_psxct(2024, 11, 3, 5, 0, 0.0, "UTC"), "period day floor into the overlap, nearest is 00:00 CST");
-    // 2024-11-03 00:30 CST floored to the day = 00:00 (overlap), away -> 00:00 CDT
-    expect_identical(havana_overlap.floor<"days">(7, roll::none, roll::away), r_psxct(2024, 11, 3, 4, 0, 0.0, "UTC"), "period day floor into the overlap, away is 00:00 CDT");
+    // 2024-11-03 00:30 CST floored to the day = 00:00 (overlap) -> 00:00 CDT, the first midnight
+    expect_identical(havana_overlap.floor<"days">(), r_psxct(2024, 11, 3, 4, 0, 0.0, "UTC"), "period day floor into the overlap is the first midnight");
 
     auto floor_clock_hour = [](r_psxct cl){ return cl.floor<"hours">(); };
 
     r_psxct first_130 = r_psxct(2024, 10, 27, 0, 30, 0.0).with_tzone("Europe/London"); // 01:30 BST
     r_psxct second_130 = r_psxct(2024, 10, 27, 1, 30, 0.0).with_tzone("Europe/London"); // 01:30 GMT
-    // 2024-10-27 01:30 BST floored to the hour = 01:00 BST
-    expect_identical(first_130.floor<"hours">(), r_psxct(2024, 10, 27, 0, 0, 0.0, "UTC"), "hour floor, 01:00 BST");
-    // 2024-10-27 01:30 GMT floored to the hour = 01:00 GMT
-    expect_identical(second_130.floor<"hours">(), r_psxct(2024, 10, 27, 1, 0, 0.0, "UTC"), "hour floor, 01:00 GMT");
+    // 2024-10-27 01:30 BST floored to the hour = 01:00 (overlap) -> 01:00 BST
+    expect_identical(first_130.floor<"hours">(), r_psxct(2024, 10, 27, 0, 0, 0.0, "UTC"), "hour floor into the overlap keeps BST");
+    // 2024-10-27 01:30 GMT floored to the hour = 01:00 (overlap) -> 01:00 GMT
+    expect_identical(second_130.floor<"hours">(), r_psxct(2024, 10, 27, 1, 0, 0.0, "UTC"), "hour floor into the overlap keeps GMT");
+    // 2024-10-27 01:30 BST ceilinged to the hour = 02:00, which only happens once -> 02:00 GMT
+    expect_identical(first_130.ceiling<"hours">(), r_psxct(2024, 10, 27, 2, 0, 0.0, "UTC"), "hour ceiling past the overlap");
+    // Already on an hour inside the overlap, so rounding is a no-op
+    r_psxct first_100 = r_psxct(2024, 10, 27, 0, 0, 0.0).with_tzone("Europe/London"); // 01:00 BST
+    r_psxct second_100 = r_psxct(2024, 10, 27, 1, 0, 0.0).with_tzone("Europe/London"); // 01:00 GMT
+    expect_identical(first_100.floor<"hours">(), first_100, "hour floor on the first 01:00");
+    expect_identical(first_100.round<"hours">(), first_100, "hour round on the first 01:00");
+    expect_identical(second_100.ceiling<"hours">(), second_100, "hour ceiling on the second 01:00");
+
+    // Lord Howe shifts 30 minutes: 02:00-02:30 doesn't exist on 2024-10-06, 01:30-02:00 happens twice on 2024-04-07
+    // 2024-10-06 02:45 +11 floored to the hour = 02:00 (gap) -> 02:30 +11, the transition
+    expect_identical(r_psxct(2024, 10, 5, 15, 45, 0.0).with_tzone("Australia/Lord_Howe").floor<"hours">(), r_psxct(2024, 10, 5, 15, 30, 0.0, "UTC"), "Lord Howe hour floor into the gap");
+    r_psxct lord_howe_second_145 = r_psxct(2024, 4, 6, 15, 15, 0.0).with_tzone("Australia/Lord_Howe"); // 01:45 +1030
+    // 2024-04-07 01:45 +1030 floored to the hour = 01:00, which only happens once -> 01:00 +11
+    expect_identical(lord_howe_second_145.floor<"hours">(), r_psxct(2024, 4, 6, 14, 0, 0.0, "UTC"), "Lord Howe hour floor before the overlap");
+    // 2024-04-07 01:45 +1030 ceilinged to the hour = 02:00, which only happens once -> 02:00 +1030
+    expect_identical(lord_howe_second_145.ceiling<"hours">(), r_psxct(2024, 4, 6, 15, 30, 0.0, "UTC"), "Lord Howe hour ceiling past the overlap");
+
+    // Troll shifts 2 hours: 01:00-03:00 doesn't exist on 2024-03-31 and happens twice on 2024-10-27
+    // 2024-03-31 00:30 +00 ceilinged to the hour = 01:00 (gap) -> 03:00 +02, the transition
+    expect_identical(r_psxct(2024, 3, 31, 0, 30, 0.0).with_tzone("Antarctica/Troll").ceiling<"hours">(), r_psxct(2024, 3, 31, 1, 0, 0.0, "UTC"), "Troll hour ceiling into the gap");
+    // 2024-10-27 02:30 +02 floored to the hour = 02:00 (overlap) -> 02:00 +02
+    expect_identical(r_psxct(2024, 10, 27, 0, 30, 0.0).with_tzone("Antarctica/Troll").floor<"hours">(), r_psxct(2024, 10, 27, 0, 0, 0.0, "UTC"), "Troll hour floor into the overlap keeps +02");
+    // 2024-10-27 02:30 +00 floored to the hour = 02:00 (overlap) -> 02:00 +00
+    expect_identical(r_psxct(2024, 10, 27, 2, 30, 0.0).with_tzone("Antarctica/Troll").floor<"hours">(), r_psxct(2024, 10, 27, 2, 0, 0.0, "UTC"), "Troll hour floor into the overlap keeps +00");
+
+    // Moscow 2014: 01:00-02:00 happens twice, both MSK, so only the offsets tell the passes apart
+    // 2014-10-26 01:30 MSK (+04) floored to the hour = 01:00 (overlap) -> 01:00 +04
+    expect_identical(r_psxct(2014, 10, 25, 21, 30, 0.0).with_tzone("Europe/Moscow").floor<"hours">(), r_psxct(2014, 10, 25, 21, 0, 0.0, "UTC"), "Moscow hour floor into the overlap keeps +04");
+    // 2014-10-26 01:30 MSK (+03) floored to the hour = 01:00 (overlap) -> 01:00 +03
+    expect_identical(r_psxct(2014, 10, 25, 22, 30, 0.0).with_tzone("Europe/Moscow").floor<"hours">(), r_psxct(2014, 10, 25, 22, 0, 0.0, "UTC"), "Moscow hour floor into the overlap keeps +03");
+
+    // Samoa skipped 2011-12-30
+    // 2011-12-29 12:00 -10 ceilinged to the day = 2011-12-30 00:00 (gap) -> 2011-12-31 00:00 +14
+    expect_identical(r_psxct(2011, 12, 29, 22, 0, 0.0).with_tzone("Pacific/Apia").ceiling<"days">(), r_psxct(2011, 12, 30, 10, 0, 0.0, "UTC"), "Samoa day ceiling over the skipped day");
+
+    // Casey went from +11 to +08 at 02:00 on 2010-03-05, so 23:00 (Mar 4) to 02:00 happens twice, midnight included
+    r_psxct casey_second_2330 = r_psxct(2010, 3, 4, 15, 30, 0.0).with_tzone("Antarctica/Casey"); // 23:30 +08
+    // 2010-03-04 23:30 +08 ceilinged to the day = 00:00 (overlap), the first midnight is before x -> 00:00 +08
+    expect_identical(casey_second_2330.ceiling<"days">(), r_psxct(2010, 3, 4, 16, 0, 0.0, "UTC"), "Casey day ceiling from the second pass");
+    expect_identical(casey_second_2330.round<"days">(), r_psxct(2010, 3, 4, 16, 0, 0.0, "UTC"), "Casey day round up from the second pass");
+    // The second midnight ceilinged to the day = 00:00 (overlap), the first midnight is before x -> x
+    expect_identical(casey_second_2330.ceiling<"days">().ceiling<"days">(), r_psxct(2010, 3, 4, 16, 0, 0.0, "UTC"), "Casey day ceiling is idempotent");
+
+    // New York LMT to EST: 12:03:58 LMT became 12:00:00 EST, so 12:00:00-12:03:58 happens twice on 1883-11-18
+    // 1883-11-18 12:02:30 LMT floored to the hour = 12:00 (overlap) -> 12:00 LMT
+    expect_identical(r_psxct(1883, 11, 18, 16, 58, 32.0).with_tzone("America/New_York").floor<"hours">(), r_psxct(1883, 11, 18, 16, 56, 2.0, "UTC"), "New York LMT hour floor keeps LMT");
+    r_psxct ny_second_1202 = r_psxct(1883, 11, 18, 17, 2, 30.0).with_tzone("America/New_York"); // 12:02:30 EST
+    // 1883-11-18 12:02:30 EST floored to the hour = 12:00 (overlap) -> 12:00 EST
+    expect_identical(ny_second_1202.floor<"hours">(), r_psxct(1883, 11, 18, 17, 0, 0.0, "UTC"), "New York LMT hour floor keeps EST");
+    // 1883-11-18 12:02:30 EST ceilinged to the minute = 12:03 (overlap) -> 12:03 EST
+    expect_identical(ny_second_1202.ceiling<"minutes">(), r_psxct(1883, 11, 18, 17, 3, 0.0, "UTC"), "New York LMT minute ceiling keeps EST");
+
+    r_psxct day_before_gap = r_psxct(2024, 3, 30, 1, 30, 0.0, "Europe/London"); // GMT
+    r_psxct day_after_gap = r_psxct(2024, 4, 1, 1, 30, 0.0, "Europe/London"); // BST
+    // 2024-03-30 01:30 GMT + 1 day = 01:30 (gap), offset -> 02:30 BST
+    expect_identical(day_before_gap.add<"days">(1, roll::offset), r_psxct(2024, 3, 31, 1, 30, 0.0, "UTC"), "day into the gap, offset from before");
+    // 2024-04-01 01:30 BST - 1 day = 01:30 (gap), offset -> 00:30 GMT
+    expect_identical(day_after_gap.add<"days">(-1, roll::offset), r_psxct(2024, 3, 31, 0, 30, 0.0, "UTC"), "day into the gap, offset from after");
+    // No original date-time to take the offset from -> NA
+    expect_identical(r_psxct(2024, 3, 31, 1, 30, 0.0, "Europe/London", roll::offset), r_psxct::na(), "constructor offset is none");
     // 2024-10-27 01:30 GMT floored to the clock hour = 01:00 (overlap) -> NA
     expect_identical(second_130.using_clock(floor_clock_hour), r_psxct::na(), "clock hour floor into the overlap");
     // 2024-10-27 01:30 GMT floored to the clock hour = 01:00 (overlap), forward -> 01:00 GMT
