@@ -42,7 +42,7 @@ Newer timezone database versions may be released with newer versions of cppally.
 
 ### Opting out of the timezone database
 
-Packages that need only UTC can opt out with `cppally::use_without_tzdb()`, a 
+Packages that do not need date-times or only need UTC can opt out with `cppally::use_without_tzdb()`, a 
 function that defines the `CPPALLY_WITHOUT_TZDB` flag. This can speed up 
 compilation and reduce binary sizes. With this flag enabled, everything works the same
 except for non-UTC clock times, e.g. `hour()` on an `r_psxct` with 
@@ -50,8 +50,8 @@ timezone `"Europe/London"` returns `NA`.
 
 ### Ambiguous and non-existent clock times
 
-Ambiguous and non-existent clock times produce `NA` by default. Specify a
-`roll` option to either `on_impossible` or `on_ambiguous` to handle
+Ambiguous and non-existent clock times produce `NA` by default (except when rounding). 
+Specify a `roll` option to either `on_impossible` or `on_ambiguous` to handle
 these.
 
 New option `roll::boundary` that rolls to the start of the interval after 
@@ -61,6 +61,13 @@ For example, `r_psxct(2026, 1, 30, 12, 0, 0).add<"months">(1, roll::boundary)` (
 `r_psxct(2026, 3, 1, 0, 0, 0)` (1 Mar midnight), whereas 
 `r_psxct(2026, 1, 30, 12, 0, 0).add<"months">(1, roll::forward)` returns 
 `r_psxct(2026, 3, 1, 12, 0, 0)` (1 Mar noon), preserving the time of day.
+
+New option `roll::offset` that uses the original date-time's UTC offset to resolve 
+ambiguous and non-existent date-times. For example, consider calling `using_clock()` with 
+`on_ambiguous = roll::offset` on a date-time with offset BST. If the operation 
+lands in an ambiguous DST overlap, `roll::offset` resolves to the BST reading of that clock time.
+Likewise if the date-time started in GMT and the clock operation landed in the overlap, it resolves to 
+the GMT reading. If neither side of the overlap contains the original offset, then `NA` is returned.
 
 ### New `r_psxct` members
 
@@ -74,11 +81,13 @@ For example, `r_psxct(2026, 1, 30, 12, 0, 0).add<"months">(1, roll::boundary)` (
 
 ### `timeline`
 
-New `enum class timeline`, an optional template argument of `add<>` and `time_diff<>`, with three options:
+New `enum class timeline`, an optional template argument of `add<>` and `time_diff<>`, 
+with three options:
 
 - `timeline::automatic`: Chooses `stopwatch` (seconds-based) for sub-day units, otherwise `clock` (clock time)
 - `timeline::clock`: Uses clock time for time arithmetic, which sometimes produces ambiguous or non-existent results
-- `timeline::stopwatch`: Always uses Unix seconds for time arithmetic
+- `timeline::stopwatch`: Shifts date-times by elapsed seconds, avoiding ambiguous and non-existent results. 
+Units have a fixed number of seconds (e.g. months are 2629746 seconds).
 
 `timeline::automatic` is the default and doesn't need to be specified.
 
