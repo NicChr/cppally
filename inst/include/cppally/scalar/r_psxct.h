@@ -312,13 +312,11 @@ struct r_psxct {
         int32_t ref = 0;
         const int32_t* reference_offset = offset_from_clock(cl, ref);
         r_psxct out = from_clock(rounded_cl, roll::boundary, rounding_on_ambiguous<Unit>(), reference_offset);
-        
-        // adjust if ceiling(x) < x or if floor(x) > x
-
-        if ((rounded_cl > cl && out < *this).is_true()) [[unlikely]] {
-            out = from_clock(rounded_cl, roll::boundary, roll::forward, reference_offset);
-        } else if ((rounded_cl < cl && out > *this).is_true()) [[unlikely]] {
-            out = from_clock(rounded_cl, roll::boundary, roll::backward, reference_offset);
+        // Adjust if ceiling(x) < x or floor(x) > x, i.e. the clock and the instant moved in opposite directions (NA skips)
+        r_dbl clock_delta = rounded_cl.seconds_since_epoch() - cl.seconds_since_epoch();
+        r_dbl delta = out.seconds_since_epoch() - seconds_since_epoch();
+        if (unwrap(clock_delta * delta) < 0.0) [[unlikely]] {
+            out = from_clock(rounded_cl, roll::boundary, clock_delta > 0.0 ? roll::forward : roll::backward, reference_offset);
         }
         return out;
     }
