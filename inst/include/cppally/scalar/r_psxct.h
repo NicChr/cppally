@@ -754,8 +754,8 @@ inline constexpr r_dbl diff_months(r_psxct x, r_psxct y, r_dbl k, bool fractiona
     }
 
     // Clock dates for the estimate only
-    r_date x_date = x.to_clock().as_date();
-    r_date y_date = x.zoned_psxct(unwrap(y)).to_clock().as_date();
+    r_date x_date = x.as_date();
+    r_date y_date = x.zoned_psxct(unwrap(y)).as_date();
 
     // Whole month estimate
     r_dbl out = diff_months(x_date, y_date, r_dbl(1.0), false, on_impossible);
