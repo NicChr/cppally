@@ -305,6 +305,24 @@ struct r_psxct {
         return period_unit ? roll::backward : roll::offset;
     }
 
+    template <string_literal Unit, typename F>
+    CPPALLY_NOINLINE constexpr r_psxct rounding_impl(F fn) const noexcept {
+        r_psxct cl = to_clock();
+        r_psxct rounded_cl = fn(cl);
+        int32_t ref = 0;
+        const int32_t* reference_offset = offset_from_clock(cl, ref);
+        r_psxct out = from_clock(rounded_cl, roll::boundary, rounding_on_ambiguous<Unit>(), reference_offset);
+        
+        // adjust if ceiling(x) < x or if floor(x) > x
+
+        if ((rounded_cl > cl && out < *this).is_true()) [[unlikely]] {
+            out = from_clock(rounded_cl, roll::boundary, roll::forward, reference_offset);
+        } else if ((rounded_cl < cl && out > *this).is_true()) [[unlikely]] {
+            out = from_clock(rounded_cl, roll::boundary, roll::backward, reference_offset);
+        }
+        return out;
+    }
+
     template <typename F>
     CPPALLY_NOINLINE constexpr r_psxct using_clock_impl(F fn, roll on_impossible, roll on_ambiguous) const noexcept(noexcept(fn(std::declval<r_psxct>()))) {
         r_psxct cl = to_clock();
@@ -587,7 +605,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return using_clock_impl([&](r_psxct cl){ return cl.template floor<Unit>(week_start); }, roll::boundary, rounding_on_ambiguous<Unit>());
+            return rounding_impl<Unit>([&](r_psxct cl){ return cl.template floor<Unit>(week_start); });
         }
 
         using namespace std::chrono;
@@ -633,7 +651,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return using_clock_impl([&](r_psxct cl){ return cl.template ceiling<Unit>(week_start); }, roll::boundary, rounding_on_ambiguous<Unit>());
+            return rounding_impl<Unit>([&](r_psxct cl){ return cl.template ceiling<Unit>(week_start); });
         }
 
         r_psxct lower = floor<Unit>(week_start);
@@ -658,7 +676,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return using_clock_impl([&](r_psxct cl){ return cl.template round<Unit>(week_start); }, roll::boundary, rounding_on_ambiguous<Unit>());
+            return rounding_impl<Unit>([&](r_psxct cl){ return cl.template round<Unit>(week_start); });
         }
 
         r_psxct lower = floor<Unit>(week_start);
