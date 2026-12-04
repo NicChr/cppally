@@ -178,7 +178,12 @@ struct r_psxct {
         return seconds_since_epoch().is_na();
     }
 
-    // timezone as a const char*
+    // Current session timezone
+    static const char* session_tzone() noexcept {
+        return internal::zone_registry::get().find_or_add("")->name.c_str();
+    }
+
+    // Timezone
     const char* tzone() const noexcept {
         return is_utc() ? "UTC" : m_tzone->label();
     }
