@@ -14,7 +14,8 @@ enum class roll : uint8_t {
     forward = 2,    // month arithmetic - first day of the next month, ambiguous date-times - the later of the two, non-existent date-times - shifted forward by the size of the gap
     away = 3,       // rolls forward when adding and backward when subtracting
     nearest = 4,    // rolls backward when adding and forward when subtracting
-    boundary = 5    // roll to the start of the interval after the transition (start of next month or new UTC offset)
+    boundary = 5,   // roll to the start of the interval after the transition (start of next month or new UTC offset)
+    offset = 6      // where there is an original (reference) date-time, use its UTC offset, NA if there is none or neither side of the transition has it
 };
 
 namespace internal {

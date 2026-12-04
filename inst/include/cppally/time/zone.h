@@ -186,7 +186,8 @@ inline bool utc_offset(const zone_record* zone, std::chrono::sys_seconds tp, std
 }
 
 inline bool local_to_sys(const zone_record* zone, tz::local_seconds tp, std::chrono::sys_seconds& out,
-                         roll on_impossible, roll on_ambiguous, bool& at_boundary) noexcept {
+                         roll on_impossible, roll on_ambiguous, bool& at_boundary,
+                         const int32_t* reference_offset = nullptr) noexcept {
   at_boundary = false;
   if (!zone) {
     out = std::chrono::sys_seconds{tp.time_since_epoch()};
@@ -210,12 +211,14 @@ inline bool local_to_sys(const zone_record* zone, tz::local_seconds tp, std::chr
     int matches = 0; // 1 = unique, 0 = gap (non-existent), 2 = overlap (ambiguous)
     int64_t earliest = 0;
     int64_t latest = 0;
+    int earliest_i = 0;
     int latest_i = 0; // Period whose offset gives latest instant showing this reading
     for (int i = lo; i <= hi; ++i) {
       utc_instant = local - table.offsets[i];
       if (utc_instant >= table.starts[i] && utc_instant < table.starts[i + 1]) {
         if (matches == 0) {
           earliest = utc_instant;
+          earliest_i = i;
         }
         latest = utc_instant;
         latest_i = i;
@@ -231,6 +234,15 @@ inline bool local_to_sys(const zone_record* zone, tz::local_seconds tp, std::chr
     // Overlap (ambiguous)
     if (matches > 1) {
       on_ambiguous = resolve_roll(on_ambiguous, /*moving_forward=*/ true);
+      if (on_ambiguous == roll::offset) {
+        if (reference_offset && table.offsets[earliest_i] == *reference_offset) {
+          on_ambiguous = roll::backward;
+        } else if (reference_offset && table.offsets[latest_i] == *reference_offset) {
+          on_ambiguous = roll::forward;
+        } else {
+          on_ambiguous = roll::none;
+        }
+      }
       if (on_ambiguous == roll::none) {
         return false;
       }
@@ -257,6 +269,15 @@ inline bool local_to_sys(const zone_record* zone, tz::local_seconds tp, std::chr
       // Too late for the old offset and too early for the new one
       bool in_gap = local - prev_offset >= transition_boundary && local - curr_offset < transition_boundary;
       if (in_gap) {
+        if (on_impossible == roll::offset) {
+          if (reference_offset && *reference_offset == prev_offset) {
+            on_impossible = roll::forward;
+          } else if (reference_offset && *reference_offset == curr_offset) {
+            on_impossible = roll::backward;
+          } else {
+            return false;
+          }
+        }
         utc_instant = transition_boundary; // roll::boundary
         if (on_impossible == roll::forward) {
           utc_instant = local - prev_offset; // Shift forward by the gap

@@ -196,7 +196,9 @@ struct r_psxct {
     // NA is returned for ambiguous or non-existent date-times.
     // Supply a roll strategy to `on_impossible` and/or `on_ambiguous` to handle rolling.
     [[nodiscard]] r_psxct replace_tzone(const char* tz, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
-        return r_psxct(unwrap(*this), tz).from_clock(to_clock(), on_impossible, on_ambiguous);
+        r_psxct cl = to_clock();
+        int32_t ref = 0;
+        return r_psxct(unwrap(*this), tz).from_clock(cl, on_impossible, on_ambiguous, offset_from_clock(cl, ref));
     }
     [[nodiscard]] r_psxct replace_tzone(r_str_view tz, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
         return tz.is_na() ? na() : replace_tzone(tz.c_str(), on_impossible, on_ambiguous);
@@ -267,8 +269,19 @@ struct r_psxct {
         return r_psxct(epoch_offset() + utc_offset());
     }
 
+    // UTC offset from a pre-computed clock time (clock - instant), nullptr if NA
+    constexpr const int32_t* offset_from_clock(r_psxct clock, int32_t& out) const noexcept {
+        r_dbl diff = clock.epoch_offset() - epoch_offset();
+        if (diff.is_na()){
+            return nullptr;
+        }
+        out = static_cast<int32_t>(internal::floor2(unwrap(diff) + 0.5));
+        return &out;
+    }
+
     // Same clock time but in this timezone (i.e. different UTC offset)
-    constexpr r_psxct from_clock(r_psxct clock, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
+    // reference_offset is the original date-time's UTC offset. Only applicable for roll::offset and nullptr if none.
+    constexpr r_psxct from_clock(r_psxct clock, roll on_impossible = roll::none, roll on_ambiguous = roll::none, const int32_t* reference_offset = nullptr) const noexcept {
         if (is_utc()){
             return clock;
         }
@@ -277,36 +290,23 @@ struct r_psxct {
         }
         std::chrono::sys_seconds sys{};
         bool at_boundary = false;
-        if (!internal::local_to_sys(m_tzone, internal::tz::local_seconds{clock.chrono_tp().time_since_epoch()}, sys, on_impossible, on_ambiguous, at_boundary)){
+        if (!internal::local_to_sys(m_tzone, internal::tz::local_seconds{clock.chrono_tp().time_since_epoch()}, sys, on_impossible, on_ambiguous, at_boundary, reference_offset)){
             return zoned_psxct(r_dbl::na());
         }
         // Sub-second fractions are dropped at transition boundaries
         return zoned_psxct(static_cast<double>(sys.time_since_epoch().count()) + (at_boundary ? 0.0 : clock.chrono_frac()));
     }
     
-    template <string_literal Unit, timeline Axis>
-    constexpr r_psxct from_clock(r_psxct before, r_psxct after, roll on_impossible, roll on_ambiguous) const noexcept {
-        constexpr timeline time_axis = Axis == timeline::automatic ? internal::timeline_from_unit<Unit>() : Axis;
-        if constexpr (time_axis == timeline::clock){
-            bool moving_forward = !(after < before).is_true();
-            return from_clock(after, internal::resolve_roll(on_impossible, moving_forward), internal::resolve_roll(on_ambiguous, moving_forward));
-        } else {
-            return add_seconds(after.seconds_since_epoch() - before.seconds_since_epoch());
-        }
-    }
-
-    template <string_literal Unit, timeline Axis, typename F>
-    CPPALLY_NOINLINE constexpr r_psxct on_clock(F fn, roll on_impossible, roll on_ambiguous) const noexcept {
-        r_psxct cl = to_clock();
-        return from_clock<Unit, Axis>(cl, fn(cl), on_impossible, on_ambiguous);
-    }
-
     template <typename F>
     CPPALLY_NOINLINE constexpr r_psxct using_clock_impl(F fn, roll on_impossible, roll on_ambiguous) const noexcept(noexcept(fn(std::declval<r_psxct>()))) {
         r_psxct cl = to_clock();
         r_psxct after = fn(cl);
         bool moving_forward = !(after < cl).is_true();
-        return from_clock(after, internal::resolve_roll(on_impossible, moving_forward), internal::resolve_roll(on_ambiguous, moving_forward));
+        int32_t ref = 0;
+        return from_clock(
+            after, internal::resolve_roll(on_impossible, moving_forward), internal::resolve_roll(on_ambiguous, moving_forward),
+            offset_from_clock(cl, ref)
+        );
     }
 
     constexpr r_psxct add_seconds(r_dbl n) const noexcept {
@@ -569,7 +569,7 @@ struct r_psxct {
 
     // Rounding
 
-    template <string_literal Unit, timeline Axis = timeline::automatic>
+    template <string_literal Unit>
     [[nodiscard]] constexpr r_psxct floor(int week_start = 7, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
 
         constexpr std::string_view unit = internal::normalised_time_unit<Unit>.view();
@@ -579,7 +579,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return on_clock<Unit, Axis>([&](r_psxct cl){ return cl.template floor<Unit>(week_start); }, on_impossible, on_ambiguous);
+            return using_clock_impl([&](r_psxct cl){ return cl.template floor<Unit>(week_start); }, on_impossible, on_ambiguous);
         }
 
         using namespace std::chrono;
@@ -617,7 +617,7 @@ struct r_psxct {
         }
     }
 
-    template <string_literal Unit, timeline Axis = timeline::automatic>
+    template <string_literal Unit>
     [[nodiscard]] constexpr r_psxct ceiling(int week_start = 7, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
 
         if (!seconds_since_epoch().is_finite()){
@@ -625,7 +625,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return on_clock<Unit, Axis>([&](r_psxct cl){ return cl.template ceiling<Unit>(week_start); }, on_impossible, on_ambiguous);
+            return using_clock_impl([&](r_psxct cl){ return cl.template ceiling<Unit>(week_start); }, on_impossible, on_ambiguous);
         }
 
         r_psxct lower = floor<Unit>(week_start);
@@ -642,7 +642,7 @@ struct r_psxct {
         return add<Unit>(1, roll::backward).template floor<Unit>(week_start);
     }
 
-    template <string_literal Unit, timeline Axis = timeline::automatic>
+    template <string_literal Unit>
     [[nodiscard]] constexpr r_psxct round(int week_start = 7, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
 
         if (!seconds_since_epoch().is_finite()){
@@ -650,7 +650,7 @@ struct r_psxct {
         }
 
         if (!is_utc()){
-            return on_clock<Unit, Axis>([&](r_psxct cl){ return cl.template round<Unit>(week_start); }, on_impossible, on_ambiguous);
+            return using_clock_impl([&](r_psxct cl){ return cl.template round<Unit>(week_start); }, on_impossible, on_ambiguous);
         }
 
         r_psxct lower = floor<Unit>(week_start);
