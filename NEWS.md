@@ -79,6 +79,7 @@ the GMT reading. If neither side of the overlap contains the original offset, th
 - `replace_tzone()` - Same clock time, new timezone (usually a different UTC time)
 - `using_clock()` - Apply a function to the clock time
 - `session_tzone()` - Current session timezone
+- `is_valid_tzone()` - Checks if timezone is valid
 
 ### `timeline`
 

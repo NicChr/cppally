@@ -188,6 +188,15 @@ struct r_psxct {
         return is_utc() ? "UTC" : m_tzone->label();
     }
 
+    // Is `tz` a real valid timezone?
+    static bool is_valid_tzone(const char* tz) noexcept {
+        const internal::zone_record* zone = tz ? internal::zone_registry::get().find_or_add(tz) : nullptr;
+        return !zone || zone->known();
+    }
+    static bool is_valid_tzone(r_str_view tz) noexcept {
+        return is_valid_tzone(tz.c_str());
+    }
+
     // Same UTC instant, different timezone
     [[nodiscard]] r_psxct with_tzone(const char* tz) const noexcept {
         return r_psxct(unwrap(*this), tz);
