@@ -69,6 +69,29 @@ lands in an ambiguous DST overlap, `roll::offset` resolves to the BST reading of
 Likewise if the date-time started in GMT and the clock operation landed in the overlap, it resolves to 
 the GMT reading. If neither side of the overlap contains the original offset, then `NA` is returned.
 
+### Rounding date-times
+
+`floor()`, `ceiling()` and `round()` always round the clock time. 
+Ambiguous and non-existent times are handled automatically, so `NA` is **not returned** in 
+these cases.
+
+- In a gap (non-existent date-time): roll to the transition boundary.
+- In an overlap (ambiguous date-time): sub-day units (smaller than a day) 
+keep the UTC offset of the pre-rounded date-time. Days and larger units use the first occurrence.
+
+```cpp
+// Clocks go back at 2AM BST, so 1am happens twice that day
+r_psxct first_130 = r_psxct(2024, 10, 27, 0, 30, 0.0).with_tzone("Europe/London");  // 01:30 BST
+r_psxct second_130 = r_psxct(2024, 10, 27, 1, 30, 0.0).with_tzone("Europe/London"); // 01:30 GMT
+
+first_130.floor<"hours">()  // 2024-10-27 01:00:00 BST
+second_130.floor<"hours">() // 2024-10-27 01:00:00 GMT
+
+// Havana's clocks go back an hour at 01:00 CDT, so midnight happens twice that day
+r_psxct havana_noon = r_psxct(2024, 11, 3, 17, 0, 0.0).with_tzone("America/Havana"); // 12:00 CST
+havana_noon.floor<"days">() // 2024-11-03 00:00:00 CDT, the first midnight
+```
+
 ### New `r_psxct` members
 
 - `tzone()` - Returns the timezone as a C string (`const char*`)
