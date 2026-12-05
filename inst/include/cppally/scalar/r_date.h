@@ -321,7 +321,11 @@ struct r_date {
     }
 
     constexpr r_lgl is_leap_year() const noexcept {
-        return is_chrono_safe() ? r_lgl(chrono_ymd().year().is_leap()) : r_na;
+        r_int y = year();
+        r_lgl multiple_of_4 = (y % 4) == 0;
+        r_lgl century = (y % 100) == 0;
+        r_lgl multiple_of_400 = (y % 400) == 0;
+        return (multiple_of_4 && !century) || multiple_of_400;
     }
 
     constexpr r_int days_in_month() const noexcept {
