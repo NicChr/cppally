@@ -77,6 +77,7 @@ T rep(const T& x, const r_vec<r_int>& times){
             abort("`rep()`: `times` contains `NA` values");
         }
         T out(static_cast<r_size_t>(unwrap(s)));
+        out.copy_core_attrs_from(x);
         r_size_t k = 0;
         for (r_size_t i = 0; i < n; ++i){
           out.fill(k, unwrap(times.get(i)), x.view(i));

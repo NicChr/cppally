@@ -24,16 +24,29 @@ r_vec<T> make_vec(Args... args) {
     constexpr bool any_named = (NamedArg<Args> || ...);
 
     r_vec<r_str_view> nms = any_named ? r_vec<r_str_view>(n) : r_vec<r_str_view>(r_null);
-
     int i = 0;
+
+    T v;
+
     (([&]() {
+
       if constexpr (NamedArg<Args>) {
-        out.set(i, args.value);
+        v = as<T>(args.value);
         nms.set(i, internal::string::c_str_to_r_str_view(args.name));
       } else {
-        out.set(i, args);
+        v = as<T>(args);
       }
+      
+      out.set(i, v);
+
+      if constexpr (RPsxctType<T>){
+        if (i == 0) {
+          out.set_tzone(v.tzone());
+        }
+      }
+
       ++i;
+      
     }()), ...);
     out.set_names(nms);
     return out;
@@ -55,6 +68,7 @@ void modify_attrs(T& x, Args&&... args) {
   auto old = internal::get_core_attrs<T>(x);
   attr::impl::modify_attrs_impl(x, attrs);
   internal::restore_core_attrs<T>(x, old);
+  internal::resync_tzone(x);
 }
 
 }

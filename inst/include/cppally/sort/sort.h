@@ -635,7 +635,7 @@ void sort_in_place(T& x, const r_vec<r_int>& order, unwrap_t<typename std::remov
     }
 
     for (int i = 0; i < n; ++i){
-        x.set(i, internal::unsafe_reconstruct_view<data_t>(buffer[unwrap(order.get(i))]));
+        x.set(i, x.unsafe_reconstruct_view(buffer[unwrap(order.get(i))]));
     }
 }
 
@@ -663,7 +663,7 @@ void unsort_in_place(T& x, const r_vec<r_int>& order, unwrap_t<typename std::rem
     }
 
     for (int i = 0; i < n; ++i){
-        x.set(unwrap(order.get(i)), internal::unsafe_reconstruct_view<data_t>(buffer[i]));
+        x.set(unwrap(order.get(i)), x.unsafe_reconstruct_view(buffer[i]));
     }
 }
 
@@ -769,7 +769,11 @@ requires requires (T&& v, r_size_t i) { order(v); v.get(i);}
             return std::move(x);
         }
     }
-    return pmap_parallel_simd([&](r_int a){ return x.view(unwrap(a));}, std::move(o));
+    auto out = pmap_parallel_simd([&](r_int a){ return x.view(unwrap(a));}, std::move(o));
+    if constexpr (requires { out.copy_core_attrs_from(x); }){
+        out.copy_core_attrs_from(x);
+    }
+    return out;
 }
 
 }

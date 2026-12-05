@@ -6,6 +6,191 @@
 strings (and native strings in a non-UTF-8 session) by copying their bytes 
 directly into a UTF-8 marked `r_str`. They are now translated to UTF-8 first.
 
+## Breaking changes
+
+- `roll` has been changed from an `enum` to an `enum class`. Values must be 
+qualified (e.g. `roll::away`) and will not implicitly convert to plain 
+integer types like `int`.
+
+- `r_psxct` is now timezone aware. Previously all date-times were treated 
+as UTC. Now date-times can be handled in other timezones (from IANA tzdb). 
+Any operation that requires a clock time (e.g. `hour()`) may return a different 
+result than before. 
+
+- A missing "tzone" attribute used to mean UTC, it now means the session timezone.
+
+- An unrecognised timezone now results in `NA` instead of being treated as UTC.
+
+## Improvements
+
+- `cpp_source()` now runs `[[cppally::init]]` calls when the code is loaded.
+
+- The year/month/day/hour/minute/second constructor for `r_psxct()` now defaults 
+hour, minute and second to 0. E.g. `r_psxct(2026, 1, 1)` is 2026-01-01 00:00:00 UTC.
+
+## Timezones
+
+cppally now supports timezone handling with date-times (`r_psxct`).
+
+### Timezone data
+
+The IANA timezone database 2026f is embedded and compressed in `tzdata.h`.
+Each cppally version ships with a **fixed** IANA timezone database, which 
+may differ from R's, though in practice this is unlikely to matter.
+
+Newer timezone database versions may be released with newer versions of cppally.
+
+### Opting out of the timezone database
+
+Packages that do not need date-times or only need UTC can opt out with `cppally::use_without_tzdb()`, a 
+function that defines the `CPPALLY_WITHOUT_TZDB` flag. This can speed up 
+compilation and reduce binary sizes. With this flag enabled, everything works the same
+except for non-UTC clock times, e.g. `hour()` on an `r_psxct` with 
+timezone `"Europe/London"` returns `NA`.
+
+### Ambiguous and non-existent clock times
+
+Ambiguous and non-existent clock times produce `NA` by default (except when rounding). 
+Specify a `roll` option to either `on_impossible` or `on_ambiguous` to handle
+these.
+
+New option `roll::boundary` that rolls to the start of the interval after 
+the transition (start of next month or new UTC offset). 
+
+For example, `r_psxct(2026, 1, 30, 12, 0, 0).add<"months">(1, roll::boundary)` (30 Jan noon) returns 
+`r_psxct(2026, 3, 1, 0, 0, 0)` (1 Mar midnight), whereas 
+`r_psxct(2026, 1, 30, 12, 0, 0).add<"months">(1, roll::forward)` returns 
+`r_psxct(2026, 3, 1, 12, 0, 0)` (1 Mar noon), preserving the time of day.
+
+New option `roll::offset` that uses the original date-time's UTC offset to resolve 
+ambiguous and non-existent date-times. For example, consider calling `using_clock()` with 
+`on_ambiguous = roll::offset` on a date-time with offset BST. If the operation 
+lands in an ambiguous DST overlap, `roll::offset` resolves to the BST reading of that clock time.
+Likewise if the date-time started in GMT and the clock operation landed in the overlap, it resolves to 
+the GMT reading. If neither side of the overlap contains the original offset, then `NA` is returned.
+
+### Rounding date-times
+
+`floor()`, `ceiling()` and `round()` always round the clock time. 
+Ambiguous and non-existent times are handled automatically, so `NA` is **not returned** in 
+these cases.
+
+- In a gap (non-existent date-time): roll to the transition boundary.
+- In an overlap (ambiguous date-time): sub-day units (smaller than a day) 
+keep the UTC offset of the pre-rounded date-time. Days and larger units use the first occurrence.
+
+```cpp
+// Clocks go back at 2AM BST, so 1am happens twice that day
+r_psxct first_130 = r_psxct(2024, 10, 27, 0, 30, 0.0).with_tzone("Europe/London");  // 01:30 BST
+r_psxct second_130 = r_psxct(2024, 10, 27, 1, 30, 0.0).with_tzone("Europe/London"); // 01:30 GMT
+
+first_130.floor<"hours">()  // 2024-10-27 01:00:00 BST
+second_130.floor<"hours">() // 2024-10-27 01:00:00 GMT
+
+// Havana's clocks go back an hour at 01:00 CDT, so midnight happens twice that day
+r_psxct havana_noon = r_psxct(2024, 11, 3, 17, 0, 0.0).with_tzone("America/Havana"); // 12:00 CST
+havana_noon.floor<"days">() // 2024-11-03 00:00:00 CDT, the first midnight
+```
+
+### New `r_psxct` members
+
+- `tzone()` - Returns the timezone as a C string (`const char*`)
+- `is_utc()` - Returns whether the timezone is UTC
+- `utc_offset()` - Returns the UTC offset in seconds
+- `offset_abbrev()` - Returns the abbreviation of the UTC offset in effect (e.g. BST, GMT, etc.)
+- `with_tzone()` - Same UTC time, new timezone
+- `replace_tzone()` - Same clock time, new timezone (usually a different UTC time)
+- `using_clock()` - Apply a function to the clock time
+- `session_tzone()` - Current session timezone
+- `is_valid_tzone()` - Checks if timezone is valid
+- `is_dst()` - Checks if the date-time is in Daylight Saving Time
+
+### `timeline`
+
+New `enum class timeline`, an optional template argument of `add<>` and `time_diff<>`, 
+with three options:
+
+- `timeline::automatic`: Chooses `stopwatch` (seconds-based) for sub-day units, otherwise `clock` (clock time)
+- `timeline::clock`: Uses clock time for time arithmetic, which sometimes produces ambiguous or non-existent results
+- `timeline::stopwatch`: Shifts date-times by elapsed seconds, avoiding ambiguous and non-existent results. 
+Units have a fixed number of seconds (e.g. months are 2629746 seconds).
+
+`timeline::automatic` is the default and doesn't need to be specified.
+
+```cpp
+x.add<"hours">(1)   // time moves forward by 3600 seconds
+x.add<"months">(1)  // clock moves forward by 1 month
+```
+
+`timeline` options can be specified to override the default if wanted.
+
+```cpp
+x.add<"hours", timeline::clock>(1);              // clock moves forward 1 hour
+x.add<"hours", timeline::stopwatch>(1)           // time moves forward by 3600 seconds
+
+x.add<"months", timeline::clock>(1)              // clock moves forward 1 month
+x.add<"months", timeline::stopwatch>(1)          // time moves forward by 2629746 seconds
+```
+
+This distinction mostly matters at DST transitions, like when the clocks move forward:
+
+```cpp
+// Clocks go forward at 1AM, from GMT to BST
+r_psxct before_gap(2024, 3, 31, 0, 30, 0.0, "Europe/London");
+
+before_gap.add<"hours", timeline::stopwatch>(1) // 2024-03-31 02:30:00 BST
+before_gap.add<"hours", timeline::clock>(1)     // NA because 2024-03-31 01:30:00 doesn't exist
+```
+
+or backward:
+
+```cpp
+// Clocks go backward at 2AM, from BST to GMT
+r_psxct before_overlap(2024, 10, 27, 0, 30, 0.0, "Europe/London");
+
+before_overlap.add<"hours", timeline::stopwatch>(1) // 2024-10-27 01:30:00 BST
+before_overlap.add<"hours", timeline::stopwatch>(2) // 2024-10-27 01:30:00 GMT
+before_overlap.add<"hours", timeline::clock>(1)     // NA because 2024-10-27 01:30:00 is ambiguous
+```
+
+Impossible and ambiguous date-times can be handled by choosing a `roll` option.
+
+```cpp
+before_gap.add<"hours", timeline::clock>(1, /*on_impossible=*/ roll::forward, /*on_ambiguous=*/ roll::forward); // 2024-03-31 02:30:00 BST
+before_gap.add<"hours", timeline::clock>(1, /*on_impossible=*/ roll::backward, /*on_ambiguous=*/ roll::backward); // 2024-03-31 00:30:00 GMT
+```
+
+The `stopwatch` option always uses seconds, so time units are expressed as an average number of seconds based on the Gregorian calendar. 
+This results in years and months being 31556952 and 31556952/12 seconds long respectively.
+
+```cpp
+r_psxct year_start(2026, 1, 1, 0, 0, 0);
+year_start.add<"years">(1);                          // 2027-01-01 UTC
+year_start.add<"years", timeline::stopwatch>(1);     // 2027-01-01 05:49:12 UTC
+```
+
+Users of the R package lubridate might be surprised to find a small difference in the number of 
+seconds in an average month. A lubridate duration month `lubridate::dmonths(1)` is 2629800 seconds 
+whereas a cppally stopwatch month is 2629746 seconds. 
+lubridate uses the Julian calendar (365.25 days/year) for `dmonths()` and `dyears()`, 
+whereas cppally uses the Gregorian calendar (365.2425 days/year), 
+which also matches `std::chrono::months` and `std::chrono::years`.
+
+### Date-time comparisons
+
+`==` and `identical()` compare UTC time as before, so an `r_psxct` in one 
+timezone is identical to an `r_psxct` in a different timezone, 
+provided they have the same UTC time.
+
+### Core attributes
+
+- New `r_vec` member `copy_core_attrs_from`. This copies the attributes of 
+a vector that make up its identity. Currently, this is "tzone" for date-time vectors (`r_vec<r_psxct>`), 
+and "class" for Date vectors (`r_vec<r_date>`), date-time vectors (`r_vec<r_psxct>`), 
+and 64-bit integer vectors (`r_vec<r_int64>`). Since class is fixed by the C++ type, 
+in practice this only copies "tzone" between date-time vectors. For all other types 
+it's a no-op, making it safe to call in generic code.
+
 ## Default arguments
 
 Registering C++ functions to R with default arguments is now supported.

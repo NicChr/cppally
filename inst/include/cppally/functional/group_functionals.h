@@ -112,7 +112,9 @@ auto reduce_by_group(const r_vec<T>& x, const groups& g, F fn, bool na_skip = fa
 
     internal::reduce_by_group_impl<true>(x, g, accs, fn, na_skip);
 
-    return as<r_vec<acc_t>>(accs);
+    r_vec<acc_t> out = as<r_vec<acc_t>>(accs);
+    out.copy_core_attrs_from(x);
+    return out;
 }
 
 // Groups with no elements reduce to `init`
@@ -129,7 +131,9 @@ auto reduce_by_group(const r_vec<T>& x, const groups& g, F fn, Acc init, bool na
 
     internal::reduce_by_group_impl<false>(x, g, accs, fn, na_skip);
 
-    return as<r_vec<acc_t>>(accs);
+    r_vec<acc_t> out = as<r_vec<acc_t>>(accs);
+    out.copy_core_attrs_from(x);
+    return out;
 }
 
 // Apply fn to each group, in group ID order
@@ -151,7 +155,9 @@ CPPALLY_NOINLINE auto apply_by_group(const T& x, const groups& g, F fn) {
 
     // If N groups is 1, just call the function on all the data
     if (ng == 1){
-        return r_vec<ret_t>( {fn(x)} );
+        r_vec<ret_t> out( {fn(x)} );
+        out.copy_core_attrs_from(x);
+        return out;
     }
 
     r_vec<r_int> group_sizes = g.counts();
@@ -182,6 +188,7 @@ CPPALLY_NOINLINE auto apply_by_group(const T& x, const groups& g, F fn) {
 
     #ifdef CPPALLY_HAS_RESIZABLE_VECTORS
         T buffer(0, resizable{}, max_size);
+        buffer.copy_core_attrs_from(x);
     #else
         // A buffer for each unique group size
         std::vector<int> buffer_slot(max_size + 1, -1);
@@ -189,6 +196,7 @@ CPPALLY_NOINLINE auto apply_by_group(const T& x, const groups& g, F fn) {
     #endif
 
     r_vec<ret_t> out(ng);
+    out.copy_core_attrs_from(x);
 
     for (int k = 0; k < ng; ++k){
 
@@ -198,6 +206,7 @@ CPPALLY_NOINLINE auto apply_by_group(const T& x, const groups& g, F fn) {
             // fn may have kept the buffer, so don't overwrite it
             if (!buffer.is_exclusive()) [[unlikely]] {
                 buffer = T(0, resizable{}, max_size);
+                buffer.copy_core_attrs_from(x);
             }
             buffer.set_length(size);
         #else
@@ -205,9 +214,11 @@ CPPALLY_NOINLINE auto apply_by_group(const T& x, const groups& g, F fn) {
             if (slot < 0){
                 slot = static_cast<int>(buffers.size());
                 buffers.emplace_back(size);
+                buffers.back().copy_core_attrs_from(x);
             } else if (!buffers[slot].is_exclusive()) [[unlikely]] {
                 // fn may have kept the buffer, so don't overwrite it
                 buffers[slot] = T(size);
+                buffers[slot].copy_core_attrs_from(x);
             }
             T& buffer = buffers[slot];
         #endif
