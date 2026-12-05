@@ -33,6 +33,7 @@ template <RVector T>
 inline bool identical_impl(const T& a, const T& b) {
     
     if (internal::r_addresses_equal(a, b)) return true; // same pointer
+    if (a.is_null() != b.is_null()) return false;
     if (a.length() != b.length()) return false;
 
     bool x_has_attrs = attr::has_attrs(a);
