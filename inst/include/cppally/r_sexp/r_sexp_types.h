@@ -96,6 +96,7 @@ template <> inline constexpr auto type_name<r_df> = string_literal("r_df");
 template <> inline constexpr auto type_name<r_function> = string_literal("r_function");
 
 template <> inline constexpr auto type_name<roll> = string_literal("roll");
+template <> inline constexpr auto type_name<bool> = string_literal("bool");
 
 template <RVector T>
 inline constexpr auto type_name<T> = string_literal("r_vec<").concat(type_name<typename T::data_type>).concat(">");
