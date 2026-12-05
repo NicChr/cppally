@@ -69,6 +69,25 @@ void test_timezones(){
     // 2250-07-01 12:00 UTC in GB = 13:00 BST
     expect_identical(r_psxct(2250, 7, 1, 12, 0, 0.0).with_tzone("GB").datetime_str(), r_str("2250-07-01 13:00:00 BST"), "BST in 2250");
 
+    // DST
+    expect_identical(summer.with_tzone("Europe/London").is_dst(), r_true, "London summer is DST");
+    expect_identical(winter.with_tzone("Europe/London").is_dst(), r_false, "London winter isn't DST");
+    expect_identical(r_psxct(2250, 7, 1, 12, 0, 0.0).with_tzone("GB").is_dst(), r_true, "DST in 2250");
+    // Irish summer time (IST) and winter (GMT)
+    expect_identical(winter.with_tzone("Europe/Dublin").is_dst(), r_true, "Dublin winter is negative DST");
+    expect_identical(summer.with_tzone("Europe/Dublin").is_dst(), r_false, "Dublin summer is standard time");
+    expect_identical(summer.is_dst(), r_false, "UTC isn't DST");
+    expect_identical(r_psxct::na().with_tzone("Europe/London").is_dst(), r_na, "NA is_dst");
+    expect_identical(summer.with_tzone("Not/A_Zone").is_dst(), r_na, "unknown zone is_dst");
+
+    // Timezone validity checks
+    expect_identical(r_lgl(r_psxct::is_valid_tzone("Europe/London")), r_true, "valid zone");
+    expect_identical(r_lgl(r_psxct::is_valid_tzone("GB")), r_true, "valid link");
+    expect_identical(r_lgl(r_psxct::is_valid_tzone("UTC")), r_true, "UTC is valid");
+    expect_identical(r_lgl(r_psxct::is_valid_tzone("Etc/UTC")), r_true, "Etc/UTC is valid");
+    expect_identical(r_lgl(r_psxct::is_valid_tzone("")), r_true, "Session tzone is valid");
+    expect_identical(r_lgl(r_psxct::is_valid_tzone("Not/A_Zone")), r_false, "unknown zone is invalid");
+
     auto add_clock_hour = [](r_psxct cl){ return cl.add<"hours">(1); };
 
     r_psxct before_gap(2024, 3, 31, 0, 30, 0.0, "Europe/London"); // 00:30 GMT, then 01:00 GMT -> 02:00 BST
