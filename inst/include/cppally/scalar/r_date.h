@@ -27,7 +27,8 @@ struct r_date {
 
     constexpr r_date() noexcept : value{0.0} {}
     constexpr explicit operator r_dbl() const noexcept { return value; }
-    constexpr operator double() const noexcept { return static_cast<double>(value); }
+    template <typename U> requires (is<U, double>)
+    constexpr operator U() const noexcept { return static_cast<double>(value); }
 
     constexpr r_dbl days_since_epoch() const noexcept {
         return static_cast<r_dbl>(*this);

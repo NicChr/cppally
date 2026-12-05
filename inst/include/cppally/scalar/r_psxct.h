@@ -48,7 +48,8 @@ struct r_psxct {
 
     constexpr r_psxct() noexcept : value{0.0} {}
     constexpr explicit operator r_dbl() const noexcept { return value; }
-    constexpr operator double() const noexcept { return static_cast<double>(value); }
+    template <typename U> requires (is<U, double>)
+    constexpr operator U() const noexcept { return static_cast<double>(value); }
 
     constexpr r_dbl seconds_since_epoch() const noexcept {
         return static_cast<r_dbl>(*this);
