@@ -483,7 +483,6 @@ struct r_psxct {
         }
     }
 
-    // Legacy deprecated overload - Use add(N, on_impossible, on_ambiguous, width)
     template <string_literal Unit, Number N>
     [[nodiscard]] constexpr r_psxct add(N n, roll on_impossible, r_dbl width) const noexcept {
         return add<Unit>(n, on_impossible, roll::none, width);
