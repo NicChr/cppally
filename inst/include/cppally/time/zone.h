@@ -42,6 +42,7 @@ struct attribute_hidden offset_table {
   std::vector<int64_t> starts; // One per period plus the end of the last, starts[0] is the minimum
   std::vector<int32_t> offsets;
   std::vector<uint16_t> abbrev_ids; // Index into abbrevs
+  std::vector<uint8_t> dsts; // 0 = no, 1 = yes
   std::vector<std::string> abbrevs;
   std::vector<uint16_t> buckets; // Period in force at starts[1] + (k << bucket_shift)
   int64_t cycle_end = std::numeric_limits<int64_t>::max(); // The table's final 400 years before this repeat forever
@@ -160,12 +161,15 @@ struct attribute_hidden zone_registry {
   static std::string find_sys_timezone();
 };
 
-// UTC offset in force at `tp` (0 for UTC), plus its abbreviation if `abbrev` is given. False for an unknown zone or if the lookup fails
-inline bool utc_offset(const zone_record* zone, std::chrono::sys_seconds tp, std::chrono::seconds& out, const char** abbrev = nullptr) noexcept {
+// UTC offset in force at `tp` (0 for UTC), plus its abbreviation and DST flag if given. False for an unknown zone or if the lookup fails
+inline bool utc_offset(const zone_record* zone, std::chrono::sys_seconds tp, std::chrono::seconds& out, const char** abbrev = nullptr, bool* dst = nullptr) noexcept {
   if (!zone) {
     out = std::chrono::seconds{0};
     if (abbrev) {
       *abbrev = "UTC";
+    }
+    if (dst) {
+      *dst = false;
     }
     return true;
   }
@@ -179,6 +183,9 @@ inline bool utc_offset(const zone_record* zone, std::chrono::sys_seconds tp, std
     out = std::chrono::seconds{zone->table.offsets[i]};
     if (abbrev) {
       *abbrev = zone->table.abbrevs[zone->table.abbrev_ids[i]].c_str();
+    }
+    if (dst) {
+      *dst = zone->table.dsts[i] != 0;
     }
     return true;
   }

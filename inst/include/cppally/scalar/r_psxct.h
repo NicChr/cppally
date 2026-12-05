@@ -95,6 +95,22 @@ struct r_psxct {
         }
     }
 
+    // Is it currently daylight saving time?
+    constexpr r_lgl is_dst() const noexcept {
+        if (!is_chrono_safe()){
+            return r_na;
+        }
+        if (is_utc()){
+            return r_false;
+        }
+        std::chrono::seconds offset{0};
+        bool dst = false;
+        if (!internal::utc_offset(m_tzone, chrono_tp(), offset, nullptr, &dst)){
+            return r_na;
+        }
+        return r_lgl(dst);
+    }
+
     private:
 
     static constexpr double chrono_min_seconds() noexcept {

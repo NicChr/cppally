@@ -63,12 +63,14 @@ offset_table::offset_table(const tz::time_zone& zone) {
     tz::sys_info info = zone.get_info(t);
     int32_t offset = static_cast<int32_t>(info.offset.count());
     uint16_t id = abbrev_id(info.abbrev);
+    uint8_t dst = info.save != chrono::minutes{0};
 
     // When offset changes (e.g. DST boundary)
-    if (offsets.empty() || offset != offsets.back() || id != abbrev_ids.back()) {
+    if (offsets.empty() || offset != offsets.back() || id != abbrev_ids.back() || dst != dsts.back()) {
       starts.push_back(offsets.empty() ? std::numeric_limits<int64_t>::min() : t.time_since_epoch().count());
       offsets.push_back(offset);
       abbrev_ids.push_back(id);
+      dsts.push_back(dst);
     }
 
     if (info.end <= t || info.end >= end) {
@@ -189,6 +191,7 @@ void zone_registry::resolve(zone_record& zone) noexcept {
       utc.starts = {std::numeric_limits<int64_t>::min(), std::numeric_limits<int64_t>::max()};
       utc.offsets = {0};
       utc.abbrev_ids = {0};
+      utc.dsts = {0};
       utc.abbrevs = {zone.name.ends_with("GMT") ? "GMT" : "UTC"};
       zone.table = std::move(utc);
     } catch (...) {}
