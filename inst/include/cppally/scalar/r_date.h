@@ -221,46 +221,47 @@ struct r_date {
     public:
 
     template <string_literal Unit, timeline Axis = timeline::automatic, Number N>
-    [[nodiscard]] constexpr r_date add(N n, roll on_impossible = roll::none, r_dbl width = r_dbl(1.0)) const noexcept {
+    [[nodiscard]] constexpr r_date add(N n, roll on_impossible = roll::none, double width = 1.0) const noexcept {
 
         constexpr std::string_view unit = internal::normalised_time_unit<Unit>.view();
         constexpr timeline time_axis = Axis == timeline::automatic ? internal::timeline_from_unit<Unit>() : Axis;
 
         r_dbl n_units = internal::coerce_number<r_dbl>(n);
+        r_dbl w = r_dbl(width);
 
         if constexpr (time_axis == timeline::stopwatch && (unit == "months" || unit == "years")) {
 
             constexpr r_dbl unit_seconds = r_dbl(internal::average_seconds<Unit>());
             constexpr r_dbl day_seconds = r_dbl(internal::average_seconds<"days">());
-            return add_days(( (n_units * width) * unit_seconds ) / day_seconds);
+            return add_days(( (n_units * w) * unit_seconds ) / day_seconds);
 
         } else if constexpr (unit == "years") {
 
-            return add_months(n_units, on_impossible, width * r_dbl(12.0));
+            return add_months(n_units, on_impossible, w * r_dbl(12.0));
 
         } else if constexpr (unit == "months") {
 
-            return add_months(n_units, on_impossible, width);
+            return add_months(n_units, on_impossible, w);
 
         } else if constexpr (unit == "weeks") {
 
-            return add_days(n_units * width * r_dbl(7.0));
+            return add_days(n_units * w * r_dbl(7.0));
 
         } else if constexpr (unit == "days"){
 
-            return add_days(n_units * width);
+            return add_days(n_units * w);
 
         } else if constexpr (unit == "hours"){
 
-            return add_days((n_units * width) / r_dbl(24.0));
+            return add_days((n_units * w) / r_dbl(24.0));
 
         } else if constexpr (unit == "minutes"){
 
-            return add_days((n_units * width) / r_dbl(1440.0));
+            return add_days((n_units * w) / r_dbl(1440.0));
 
         } else { // Seconds
 
-            return add_days((n_units * width) / r_dbl(86400.0));
+            return add_days((n_units * w) / r_dbl(86400.0));
 
         }
 
@@ -532,49 +533,51 @@ inline constexpr r_dbl diff_months(r_date x, r_date y, r_dbl k = r_dbl(1.0), boo
 }
 
 template <string_literal Unit, timeline Axis = timeline::automatic>
-inline constexpr r_dbl time_diff(r_date x, r_date y, r_dbl width = r_dbl(1.0), roll on_impossible = roll::none) noexcept {
+inline constexpr r_dbl time_diff(r_date x, r_date y, double width = 1.0, roll on_impossible = roll::none) noexcept {
 
     constexpr std::string_view unit = internal::normalised_time_unit<Unit>.view();
     constexpr timeline time_axis = Axis == timeline::automatic ? internal::timeline_from_unit<Unit>() : Axis;
+
+    r_dbl w = r_dbl(width);
 
     if constexpr (time_axis == timeline::stopwatch && (unit == "months" || unit == "years")) {
 
         constexpr r_dbl unit_seconds = r_dbl(internal::average_seconds<Unit>());
         constexpr r_dbl day_seconds = r_dbl(internal::average_seconds<"days">());
 
-        return (internal::diff_days(x, y) * day_seconds) / (width * unit_seconds);
+        return (internal::diff_days(x, y) * day_seconds) / (w * unit_seconds);
 
     } else if constexpr (unit == "years") {
 
-        return internal::diff_months(x, y, width * r_dbl(12.0), true, on_impossible);
+        return internal::diff_months(x, y, w * r_dbl(12.0), true, on_impossible);
 
     } else if constexpr (unit == "months") {
 
-        return internal::diff_months(x, y, width, true, on_impossible);
+        return internal::diff_months(x, y, w, true, on_impossible);
 
     } else if constexpr (unit == "weeks"){
 
-        return internal::diff_days(x, y) / (r_dbl(7.0) * width);
+        return internal::diff_days(x, y) / (r_dbl(7.0) * w);
 
     } else if constexpr (unit == "days"){
 
         r_dbl out = internal::diff_days(x, y);
-        return unwrap(width) == 1.0 ? out : out / width;
-        
+        return width == 1.0 ? out : out / w;
+
     } else if constexpr (unit == "hours"){
 
         r_dbl out = internal::diff_days(x, y) * r_dbl(24.0);
-        return unwrap(width) == 1.0 ? out : out / width;
+        return width == 1.0 ? out : out / w;
 
     } else if constexpr (unit == "minutes"){
 
         r_dbl out = internal::diff_days(x, y) * r_dbl(1440.0);
-        return unwrap(width) == 1.0 ? out : out / width;
+        return width == 1.0 ? out : out / w;
 
     } else { // Seconds
 
         r_dbl out = internal::diff_days(x, y) * r_dbl(86400.0);
-        return unwrap(width) == 1.0 ? out : out / width;
+        return width == 1.0 ? out : out / w;
 
     }
 }

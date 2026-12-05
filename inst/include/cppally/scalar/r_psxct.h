@@ -18,7 +18,7 @@
 namespace cppally {
 
 template <string_literal Unit, timeline Axis = timeline::automatic>
-constexpr r_dbl time_diff(r_psxct x, r_psxct y, r_dbl width = r_dbl(1.0), roll on_impossible = roll::none) noexcept;
+constexpr r_dbl time_diff(r_psxct x, r_psxct y, double width = 1.0, roll on_impossible = roll::none) noexcept;
 
 namespace internal {
 constexpr r_dbl diff_months(r_psxct x, r_psxct y, r_dbl k = r_dbl(1.0), bool fractional = true, roll on_impossible = roll::none) noexcept;
@@ -36,7 +36,7 @@ struct r_psxct {
     const internal::zone_record* m_tzone = nullptr; // nullptr is UTC
 
     template <string_literal Unit, timeline Axis>
-    friend constexpr r_dbl time_diff(r_psxct x, r_psxct y, r_dbl width, roll on_impossible) noexcept;
+    friend constexpr r_dbl time_diff(r_psxct x, r_psxct y, double width, roll on_impossible) noexcept;
     friend constexpr r_dbl internal::diff_months(r_psxct x, r_psxct y, r_dbl k, bool fractional, roll on_impossible) noexcept;
 
     // r_psxct from epoch + this->m_tzone
@@ -455,7 +455,7 @@ struct r_psxct {
     public:
 
     template <string_literal Unit, timeline Axis = timeline::automatic, Number N>
-    [[nodiscard]] constexpr r_psxct add(N n, roll on_impossible = roll::none, roll on_ambiguous = roll::none, r_dbl width = r_dbl(1.0)) const noexcept {
+    [[nodiscard]] constexpr r_psxct add(N n, roll on_impossible = roll::none, roll on_ambiguous = roll::none, double width = 1.0) const noexcept {
 
         constexpr std::string_view unit = internal::normalised_time_unit<Unit>.view();
         constexpr timeline time_axis = Axis == timeline::automatic ? internal::timeline_from_unit<Unit>() : Axis;
@@ -467,24 +467,25 @@ struct r_psxct {
         }
 
         r_dbl n_units = internal::coerce_number<r_dbl>(n);
+        r_dbl w = r_dbl(width);
 
         if constexpr (time_axis == timeline::clock && unit == "months") {
 
-            return add_months(n_units, on_impossible, width);
+            return add_months(n_units, on_impossible, w);
 
         } else if constexpr (time_axis == timeline::clock && unit == "years") {
 
-            return add_months(n_units, on_impossible, width * r_dbl(12.0));
+            return add_months(n_units, on_impossible, w * r_dbl(12.0));
 
         } else {
 
-            return add_seconds((n_units * width) * r_dbl(internal::average_seconds<Unit>()));
+            return add_seconds((n_units * w) * r_dbl(internal::average_seconds<Unit>()));
 
         }
     }
 
     template <string_literal Unit, Number N>
-    [[nodiscard]] constexpr r_psxct add(N n, roll on_impossible, r_dbl width) const noexcept {
+    [[nodiscard]] constexpr r_psxct add(N n, roll on_impossible, double width) const noexcept {
         return add<Unit>(n, on_impossible, roll::none, width);
     }
 
@@ -809,31 +810,33 @@ inline constexpr r_dbl diff_months(r_psxct x, r_psxct y, r_dbl k, bool fractiona
 }
 
 template <string_literal Unit, timeline Axis>
-inline constexpr r_dbl time_diff(r_psxct x, r_psxct y, r_dbl width, roll on_impossible) noexcept {
+inline constexpr r_dbl time_diff(r_psxct x, r_psxct y, double width, roll on_impossible) noexcept {
 
     constexpr std::string_view unit = internal::normalised_time_unit<Unit>.view();
     constexpr timeline time_axis = Axis == timeline::automatic ? internal::timeline_from_unit<Unit>() : Axis;
 
+    r_dbl w = r_dbl(width);
+
     if constexpr (time_axis == timeline::stopwatch && unit == "seconds") {
 
         r_dbl out = internal::diff_seconds(x, y);
-        return unwrap(width) == 1.0 ? out : out / width;
+        return width == 1.0 ? out : out / w;
 
     } else if constexpr (time_axis == timeline::stopwatch) {
 
-        return internal::diff_seconds(x, y, width * r_dbl(internal::average_seconds<Unit>()));
+        return internal::diff_seconds(x, y, w * r_dbl(internal::average_seconds<Unit>()));
 
     } else if constexpr (unit == "years") {
 
-        return internal::diff_months(x, y, width * r_dbl(12.0), true, on_impossible);
+        return internal::diff_months(x, y, w * r_dbl(12.0), true, on_impossible);
 
     } else if constexpr (unit == "months") {
 
-        return internal::diff_months(x, y, width, true, on_impossible);
+        return internal::diff_months(x, y, w, true, on_impossible);
 
     } else {
 
-        r_dbl block = width * r_dbl(internal::average_seconds<Unit>());
+        r_dbl block = w * r_dbl(internal::average_seconds<Unit>());
         if (x.is_utc()){
             return internal::diff_seconds(x, y, block);
         }
@@ -841,7 +844,7 @@ inline constexpr r_dbl time_diff(r_psxct x, r_psxct y, r_dbl width, roll on_impo
         if (!clock_diff.is_finite()){
             return clock_diff;
         }
-        return internal::diff_blocks<Unit>(x, y, width, r_dbl(internal::floor2(unwrap(clock_diff))), true, roll::none);
+        return internal::diff_blocks<Unit>(x, y, w, r_dbl(internal::floor2(unwrap(clock_diff))), true, roll::none);
 
     }
 }
