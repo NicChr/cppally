@@ -35,6 +35,11 @@ struct r_psxct {
 
     const internal::zone_record* m_tzone = nullptr; // nullptr is UTC
 
+    struct zoned_clock {
+        r_dbl clock; // Clock-time (UTC-based)
+        r_int offset; // UTC offset, NA if unknown
+    };
+
     template <string_literal Unit, timeline Axis>
     friend constexpr r_dbl time_diff(r_psxct x, r_psxct y, double width, roll on_impossible) noexcept;
     friend constexpr r_dbl internal::diff_months(r_psxct x, r_psxct y, r_dbl k, bool fractional, roll on_impossible) noexcept;
@@ -277,11 +282,6 @@ struct r_psxct {
         auto tp = chrono::sys_days{ymd} + chrono::hours{h} + chrono::minutes{mi} + chrono::seconds{whole};
         return static_cast<double>(tp.time_since_epoch().count()) + (second - static_cast<double>(whole));
     }
-
-    struct zoned_clock {
-        r_dbl clock; // Clock-time (UTC-based)
-        r_int offset; // UTC offset, NA if unknown
-    };
 
     constexpr zoned_clock clock_and_offset() const noexcept {
         if (!is_chrono_safe()){
