@@ -322,19 +322,18 @@ struct r_psxct {
         return zoned_psxct(static_cast<double>(sys.time_since_epoch().count()) + (at_boundary ? 0.0 : clock.chrono_frac()));
     }
     
-    template <string_literal Unit, bool Ceiling, typename F>
-    CPPALLY_NOINLINE constexpr r_psxct rounding_impl(F fn) const noexcept {
+    template <string_literal Unit>
+    CPPALLY_NOINLINE constexpr r_psxct adjust_rounded_clock(r_psxct clock_before, r_psxct clock_after, bool ceiling) const noexcept {
         constexpr std::string_view unit = internal::normalised_time_unit<Unit>.view();
         constexpr bool period_unit = unit == "days" || unit == "weeks" || unit == "months" || unit == "years";
-        r_psxct cl = to_clock();
-        r_psxct rounded_cl = fn(cl);
-        double clock_delta = rounded_cl.epoch_offset() - cl.epoch_offset();
-        bool up = clock_delta > 0.0 || (Ceiling && clock_delta == 0.0);
-        r_psxct out = from_clock(rounded_cl, roll::boundary, (period_unit || up) ? roll::backward : roll::forward);
+
+        double clock_delta = clock_after.epoch_offset() - clock_before.epoch_offset();
+        bool up = clock_delta > 0.0 || (ceiling && clock_delta == 0.0);
+        r_psxct out = from_clock(clock_after, roll::boundary, (period_unit || up) ? roll::backward : roll::forward);
         // Adjust if ceiling(x) < x or floor(x) > x
         double delta = out.epoch_offset() - epoch_offset();
         if (up ? delta < 0.0 : delta > 0.0) [[unlikely]] {
-            out = from_clock(rounded_cl, roll::boundary, up ? roll::forward : roll::backward);
+            out = from_clock(clock_after, roll::boundary, up ? roll::forward : roll::backward);
         }
         return out;
     }
@@ -620,43 +619,45 @@ struct r_psxct {
             return *this;
         }
 
-        if (!is_utc()){
-            return rounding_impl<Unit, false>([&](r_psxct cl){ return cl.template floor<Unit>(week_start); });
-        }
+        r_psxct cl = to_clock();
+        r_psxct rounded_cl;
 
         using namespace std::chrono;
 
         if constexpr (unit == "years") {
 
-            return chrono_to_datetime(sys_days{chrono_ymd().year() / January / 1});
+            rounded_cl = chrono_to_datetime(sys_days{cl.chrono_ymd().year() / January / 1});
 
         } else if constexpr (unit == "months") {
 
-            year_month_day ymd = chrono_ymd();
-            return chrono_to_datetime(sys_days{ymd.year() / ymd.month() / 1});
+            year_month_day ymd = cl.chrono_ymd();
+            rounded_cl = chrono_to_datetime(sys_days{ymd.year() / ymd.month() / 1});
 
         } else if constexpr (unit == "weeks") {
 
-            r_int wd = wday(week_start);
-            return wd.is_na() ? na() : chrono_to_datetime(chrono_days() - days{unwrap(wd) - 1});
+            r_int wd = cl.wday(week_start);
+            rounded_cl = wd.is_na() ? na() : chrono_to_datetime(cl.chrono_days() - days{unwrap(wd) - 1});
 
         } else if constexpr (unit == "days"){
 
-            return chrono_to_datetime(chrono_days());
+            rounded_cl = chrono_to_datetime(cl.chrono_days());
 
         } else if constexpr (unit == "hours"){
 
-            return chrono_to_datetime(std::chrono::floor<hours>(chrono_tp()));
+            rounded_cl = chrono_to_datetime(std::chrono::floor<hours>(cl.chrono_tp()));
 
         } else if constexpr (unit == "minutes"){
 
-            return chrono_to_datetime(std::chrono::floor<minutes>(chrono_tp()));
+            rounded_cl = chrono_to_datetime(std::chrono::floor<minutes>(cl.chrono_tp()));
 
         } else { // Seconds
 
-            return chrono_to_datetime(chrono_tp());
+            rounded_cl = chrono_to_datetime(cl.chrono_tp());
 
         }
+
+        return is_utc() ? rounded_cl : adjust_rounded_clock<Unit>(cl, rounded_cl, /*ceiling=*/ false);
+
     }
 
     template <string_literal Unit>
@@ -666,22 +667,18 @@ struct r_psxct {
             return *this;
         }
 
-        if (!is_utc()){
-            return rounding_impl<Unit, true>([&](r_psxct cl){ return cl.template ceiling<Unit>(week_start); });
-        }
-
-        r_psxct lower = floor<Unit>(week_start);
-
-        if (lower.is_na()){
-            return na();
-        }
+        r_psxct cl = to_clock();
+        r_psxct lower = cl.template floor<Unit>(week_start);
+        r_psxct rounded_cl;
 
         // If on the boundary, return the boundary
-        if ((lower == *this).is_true()){
-            return lower;
+        if (lower.is_na() || (lower == cl).is_true()){
+            rounded_cl = lower;
+        } else {
+            rounded_cl = cl.template add<Unit>(1, roll::backward).template floor<Unit>(week_start);
         }
 
-        return add<Unit>(1, roll::backward).template floor<Unit>(week_start);
+        return is_utc() ? rounded_cl : adjust_rounded_clock<Unit>(cl, rounded_cl, /*ceiling=*/ true);
     }
 
     template <string_literal Unit>
@@ -691,22 +688,17 @@ struct r_psxct {
             return *this;
         }
 
-        if (!is_utc()){
-            return rounding_impl<Unit, false>([&](r_psxct cl){ return cl.template round<Unit>(week_start); });
-        }
-
-        r_psxct lower = floor<Unit>(week_start);
-        r_psxct upper = ceiling<Unit>(week_start);
-        r_dbl lower_diff = seconds_since_epoch() - lower.seconds_since_epoch();
-        r_dbl upper_diff = upper.seconds_since_epoch() - seconds_since_epoch();
+        r_psxct cl = to_clock();
+        r_psxct lower = cl.template floor<Unit>(week_start);
+        r_psxct upper = cl.template ceiling<Unit>(week_start);
+        r_dbl lower_diff = cl.seconds_since_epoch() - lower.seconds_since_epoch();
+        r_dbl upper_diff = upper.seconds_since_epoch() - cl.seconds_since_epoch();
 
         // If we're at exactly the halfway point, floor the date to the nearest time unit
         // So for example, if we're rounding to the nearest day and the date is at noon, we floor to midnight on the same day.
-        if ((lower_diff <= upper_diff).is_true()){
-            return lower;
-        } else {
-            return upper;
-        }
+        r_psxct rounded_cl = (lower_diff <= upper_diff).is_true() ? lower : upper;
+
+        return is_utc() ? rounded_cl : adjust_rounded_clock<Unit>(cl, rounded_cl, /*ceiling=*/ false);
 
     }
 
