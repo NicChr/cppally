@@ -66,17 +66,7 @@ struct r_psxct {
 
     // Offset from UTC in seconds (e.g. 3600 for BST, 0 for GMT)
     constexpr r_int utc_offset() const noexcept {
-        if (!is_chrono_safe()){
-            return r_int::na();
-        }
-        if (is_utc()){
-            return r_int(0);
-        }
-        std::chrono::seconds offset{0};
-        if (!internal::utc_offset(m_tzone, chrono_tp(), offset)){
-            return r_int::na();
-        }
-        return r_int(static_cast<int>(offset.count()));
+        return clock_and_offset().offset;
     }
 
     // Timezone offset abbreviation (e.g. GMT, BST, EST, EDT)
