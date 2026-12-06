@@ -192,9 +192,11 @@ inline bool utc_offset(const zone_record* zone, std::chrono::sys_seconds tp, std
   return false;
 }
 
+inline constexpr int32_t no_offset = std::numeric_limits<int32_t>::min();
+
 inline bool local_to_sys(const zone_record* zone, tz::local_seconds tp, std::chrono::sys_seconds& out,
                          roll on_impossible, roll on_ambiguous, bool& at_boundary,
-                         const int32_t* reference_offset = nullptr) noexcept {
+                         int32_t reference_offset = no_offset) noexcept {
   at_boundary = false;
   if (!zone) {
     out = std::chrono::sys_seconds{tp.time_since_epoch()};
@@ -242,9 +244,9 @@ inline bool local_to_sys(const zone_record* zone, tz::local_seconds tp, std::chr
     if (matches > 1) {
       on_ambiguous = resolve_roll(on_ambiguous, /*moving_forward=*/ true);
       if (on_ambiguous == roll::offset) {
-        if (reference_offset && table.offsets[earliest_i] == *reference_offset) {
+        if (table.offsets[earliest_i] == reference_offset) {
           on_ambiguous = roll::backward;
-        } else if (reference_offset && table.offsets[latest_i] == *reference_offset) {
+        } else if (table.offsets[latest_i] == reference_offset) {
           on_ambiguous = roll::forward;
         } else {
           on_ambiguous = roll::none;
@@ -277,9 +279,9 @@ inline bool local_to_sys(const zone_record* zone, tz::local_seconds tp, std::chr
       bool in_gap = local - prev_offset >= transition_boundary && local - curr_offset < transition_boundary;
       if (in_gap) {
         if (on_impossible == roll::offset) {
-          if (reference_offset && *reference_offset == prev_offset) {
+          if (reference_offset == prev_offset) {
             on_impossible = roll::forward;
-          } else if (reference_offset && *reference_offset == curr_offset) {
+          } else if (reference_offset == curr_offset) {
             on_impossible = roll::backward;
           } else {
             return false;

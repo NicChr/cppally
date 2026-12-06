@@ -227,9 +227,8 @@ struct r_psxct {
     // NA is returned for ambiguous or non-existent date-times.
     // Supply a roll strategy to `on_impossible` and/or `on_ambiguous` to handle rolling.
     [[nodiscard]] r_psxct replace_tzone(const char* tz, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
-        r_psxct cl = to_clock();
-        int32_t ref = 0;
-        return r_psxct(unwrap(*this), tz).from_clock(cl, on_impossible, on_ambiguous, offset_from_clock(cl, ref));
+        auto [clock, offset] = clock_and_offset();
+        return r_psxct(unwrap(*this), tz).from_clock(r_psxct(unwrap(clock)), on_impossible, on_ambiguous, offset);
     }
     [[nodiscard]] r_psxct replace_tzone(r_str_view tz, roll on_impossible = roll::none, roll on_ambiguous = roll::none) const noexcept {
         return tz.is_na() ? na() : replace_tzone(tz.c_str(), on_impossible, on_ambiguous);
@@ -289,30 +288,34 @@ struct r_psxct {
         return static_cast<double>(tp.time_since_epoch().count()) + (second - static_cast<double>(whole));
     }
 
-    // Wall-clock, e.g. "01-01-2000 00:00:00 America/New_York" is just "01-01-2000 00:00:00 UTC"
-    constexpr r_psxct to_clock() const noexcept {
-        if (is_utc()){
-            return *this;
-        }
+    struct zoned_clock {
+        r_dbl clock; // Clock-time (UTC-based)
+        r_int offset; // UTC offset, NA if unknown
+    };
+
+    constexpr zoned_clock clock_and_offset() const noexcept {
         if (!is_chrono_safe()){
-            return r_psxct(unwrap(*this));
+            return {epoch_offset(), r_int::na()};
         }
-        return r_psxct(epoch_offset() + utc_offset());
+        if (is_utc()){
+            return {epoch_offset(), r_int(0)};
+        }
+        std::chrono::seconds offset{0};
+        if (!internal::utc_offset(m_tzone, chrono_tp(), offset)){
+            return {r_dbl::na(), r_int::na()};
+        }
+        int curr_offset = static_cast<int>(offset.count());
+        return {epoch_offset() + r_dbl(curr_offset), r_int(curr_offset)};
     }
 
-    // UTC offset from a pre-computed clock time (clock - instant), nullptr if NA
-    constexpr const int32_t* offset_from_clock(r_psxct clock, int32_t& out) const noexcept {
-        r_dbl diff = clock.epoch_offset() - epoch_offset();
-        if (diff.is_na()){
-            return nullptr;
-        }
-        out = static_cast<int32_t>(internal::floor2(unwrap(diff) + 0.5));
-        return &out;
+    // Wall-clock, e.g. "01-01-2000 00:00:00 America/New_York" is just "01-01-2000 00:00:00 UTC"
+    constexpr r_psxct to_clock() const noexcept {
+        return is_utc() ? *this : r_psxct(clock_and_offset().clock);
     }
 
     // Same clock time but in this timezone (i.e. different UTC offset)
-    // reference_offset is the original date-time's UTC offset. Only applicable for roll::offset and nullptr if none.
-    constexpr r_psxct from_clock(r_psxct clock, roll on_impossible = roll::none, roll on_ambiguous = roll::none, const int32_t* reference_offset = nullptr) const noexcept {
+    // reference_offset is the original date-time's UTC offset. Only applicable for roll::offset and NA if none.
+    constexpr r_psxct from_clock(r_psxct clock, roll on_impossible = roll::none, roll on_ambiguous = roll::none, r_int reference_offset = r_int::na()) const noexcept {
         if (is_utc()){
             return clock;
         }
@@ -321,7 +324,8 @@ struct r_psxct {
         }
         std::chrono::sys_seconds sys{};
         bool at_boundary = false;
-        if (!internal::local_to_sys(m_tzone, internal::tz::local_seconds{clock.chrono_tp().time_since_epoch()}, sys, on_impossible, on_ambiguous, at_boundary, reference_offset)){
+        int32_t ref = reference_offset.is_na() ? internal::no_offset : unwrap(reference_offset);
+        if (!internal::local_to_sys(m_tzone, internal::tz::local_seconds{clock.chrono_tp().time_since_epoch()}, sys, on_impossible, on_ambiguous, at_boundary, ref)){
             return zoned_psxct(r_dbl::na());
         }
         // Sub-second fractions are dropped at transition boundaries
@@ -347,13 +351,12 @@ struct r_psxct {
 
     template <typename F>
     CPPALLY_NOINLINE constexpr r_psxct using_clock_impl(F fn, roll on_impossible, roll on_ambiguous) const noexcept(noexcept(fn(std::declval<r_psxct>()))) {
-        r_psxct cl = to_clock();
+        auto [clock, offset] = clock_and_offset();
+        r_psxct cl(clock);
         r_psxct after = fn(cl);
         bool moving_forward = !(after < cl).is_true();
-        int32_t ref = 0;
         return from_clock(
-            after, internal::resolve_roll(on_impossible, moving_forward), internal::resolve_roll(on_ambiguous, moving_forward),
-            offset_from_clock(cl, ref)
+            after, internal::resolve_roll(on_impossible, moving_forward), internal::resolve_roll(on_ambiguous, moving_forward), offset
         );
     }
 
