@@ -484,9 +484,10 @@ struct r_psxct {
         }
     }
 
-    template <string_literal Unit, Number N>
+    // For parity with r_date::add
+    template <string_literal Unit, timeline Axis = timeline::automatic, Number N>
     [[nodiscard]] constexpr r_psxct add(N n, roll on_impossible, double width) const noexcept {
-        return add<Unit>(n, on_impossible, roll::none, width);
+        return add<Unit, Axis>(n, on_impossible, roll::none, width);
     }
 
     constexpr r_int year() const noexcept {

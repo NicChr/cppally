@@ -264,7 +264,12 @@ struct r_date {
             return add_days((n_units * w) / r_dbl(86400.0));
 
         }
+    }
 
+    // This overload is for parity with r_psxct::add
+    template <string_literal Unit, timeline Axis = timeline::automatic, Number N>
+    [[nodiscard]] constexpr r_date add(N n, roll on_impossible, [[maybe_unused]] roll on_ambiguous, double width = 1.0) const noexcept {
+        return add<Unit, Axis>(n, on_impossible, width);
     }
 
     // Year number
