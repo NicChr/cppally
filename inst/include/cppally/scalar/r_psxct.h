@@ -486,6 +486,10 @@ struct r_psxct {
         return as_date().year();
     }
 
+    constexpr r_int quarter(int start_month = 1) const noexcept {
+        return as_date().quarter();
+    }
+
     constexpr r_int month() const noexcept {
         return as_date().month();
     }

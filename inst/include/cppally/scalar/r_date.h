@@ -276,6 +276,18 @@ struct r_date {
     constexpr r_int year() const noexcept {
         return is_chrono_safe() ? r_int(static_cast<int>(chrono_ymd().year())) : r_int::na();
     }
+
+    // Quarter
+    // start_month must be a number between 1 and 12
+    constexpr r_int quarter(int start_month = 1) const noexcept {
+        constexpr r_int one(1);
+        r_int m = month() - one;
+        r_int m_offset = r_int(start_month) - one;
+        m = m - m_offset;
+        m = m % r_int(12);
+        m /= r_int(3);
+        return m + one;
+    }
     
     // Month of the year
     constexpr r_int month() const noexcept {
