@@ -152,12 +152,12 @@ inline constexpr auto operator+(T lhs, U rhs) noexcept {
     // and because this is C++20, two's complement applies, which means we can check whether the top bit is set via < 0
     bool bad = (((a ^ s) & (b ^ s)) < 0) | internal::any_arithmetic_na(lhs, rhs);
     return bad ? common_t::na() : common_t(s);
-  } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
-    return r_dbl(unwrap(lhs) + unwrap(rhs));
+  } else if constexpr (is<common_t, r_dbl>){
+    return r_dbl(unwrap(internal::coerce_number<r_dbl>(lhs)) + unwrap(internal::coerce_number<r_dbl>(rhs)));
   } else {
-    return internal::any_arithmetic_na(lhs, rhs) ? 
-    common_t::na() : 
-    common_t(static_cast<unwrap_t<common_t>>(unwrap(lhs)) + static_cast<unwrap_t<common_t>>(unwrap(rhs)));
+    common_t a = internal::coerce_number<common_t>(lhs);
+    common_t b = internal::coerce_number<common_t>(rhs);
+    return internal::any_arithmetic_na(a, b) ? common_t::na() : common_t(unwrap(a) + unwrap(b));
   }
 }
 
@@ -180,12 +180,12 @@ inline constexpr auto operator-(T lhs, U rhs) noexcept {
     // Overflowed iff a and b differ in sign and s does not share a's sign
     bool bad = (((a ^ b) & (a ^ s)) < 0) | internal::any_arithmetic_na(lhs, rhs);
     return bad ? common_t::na() : common_t(s);
-  } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
-    return r_dbl(unwrap(lhs) - unwrap(rhs));
+  } else if constexpr (is<common_t, r_dbl>){
+    return r_dbl(unwrap(internal::coerce_number<r_dbl>(lhs)) - unwrap(internal::coerce_number<r_dbl>(rhs)));
   } else {
-    return internal::any_arithmetic_na(lhs, rhs) ?
-    common_t::na() :
-    common_t(static_cast<unwrap_t<common_t>>(unwrap(lhs)) - static_cast<unwrap_t<common_t>>(unwrap(rhs)));
+    common_t a = internal::coerce_number<common_t>(lhs);
+    common_t b = internal::coerce_number<common_t>(rhs);
+    return internal::any_arithmetic_na(a, b) ? common_t::na() : common_t(unwrap(a) - unwrap(b));
   }
 }
 
@@ -202,12 +202,12 @@ inline constexpr auto operator*(T lhs, U rhs) noexcept {
     I p;
     bool bad = internal::mul_overflow(a, b, p) | static_cast<int>(internal::any_arithmetic_na(lhs, rhs));
     return bad ? common_t::na() : common_t(p);
-  } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
-    return r_dbl(unwrap(lhs) * unwrap(rhs));
+  } else if constexpr (is<common_t, r_dbl>){
+    return r_dbl(unwrap(internal::coerce_number<r_dbl>(lhs)) * unwrap(internal::coerce_number<r_dbl>(rhs)));
   } else {
-    return internal::any_arithmetic_na(lhs, rhs) ?
-    common_t::na() :
-    common_t(static_cast<unwrap_t<common_t>>(unwrap(lhs)) * static_cast<unwrap_t<common_t>>(unwrap(rhs)));
+    common_t a = internal::coerce_number<common_t>(lhs);
+    common_t b = internal::coerce_number<common_t>(rhs);
+    return internal::any_arithmetic_na(a, b) ? common_t::na() : common_t(unwrap(a) * unwrap(b));
   }
 }
 
