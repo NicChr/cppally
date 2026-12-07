@@ -60,7 +60,7 @@ template <CppIntegerType I>
 inline constexpr I floor_div_impl(I a, I b) noexcept {
   I q = a / b;
   if ((a % b) != 0 && ((a > 0) != (b > 0))){
-  --q;
+    --q;
   }
   return q;
 }
@@ -75,7 +75,7 @@ template <CppIntegerType I>
 inline constexpr I floor_mod(I a, I b) noexcept {
   I r = a % b;
   if (r != 0 && ((a > 0) != (b > 0))){
-  r += b;
+    r += b;
   }
   return r;
 }
@@ -223,26 +223,12 @@ inline constexpr auto operator%(T lhs, U rhs) noexcept {
 
   using common_t = common_math_t<T, U>;
 
-  const bool has_na = internal::any_arithmetic_na(lhs, rhs);
-
   if constexpr (RIntegerType<common_t>){
-    using I = unwrap_t<common_t>;
-
-    if (has_na || unwrap(rhs) == 0){
-      return common_t::na();
-    }
-    I a = static_cast<I>(unwrap(lhs));
-    I b = static_cast<I>(unwrap(rhs));
-    return common_t(internal::floor_mod(a, b));
+    common_t a = internal::coerce_number<common_t>(lhs);
+    common_t b = internal::coerce_number<common_t>(rhs);
+    return (internal::any_arithmetic_na(a, b) || unwrap(b) == 0) ? common_t::na() : common_t(internal::floor_mod(unwrap(a), unwrap(b)));
   } else {
-    if (unwrap(rhs) == 0){
-      return r_dbl::nan();
-    } else if (has_na){
-      return r_dbl::na();
-    }
-    double a = static_cast<double>(unwrap(lhs));
-    double b = static_cast<double>(unwrap(rhs));
-    return r_dbl(internal::floor_mod(a, b));
+    return r_dbl(internal::floor_mod(unwrap(internal::coerce_number<r_dbl>(lhs)), unwrap(internal::coerce_number<r_dbl>(rhs))));
   }
 }
 
