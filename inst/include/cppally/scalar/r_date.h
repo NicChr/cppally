@@ -280,13 +280,11 @@ struct r_date {
     // Quarter
     // start_month must be a number between 1 and 12
     constexpr r_int quarter(int start_month = 1) const noexcept {
-        constexpr r_int one(1);
-        r_int m = month() - one;
-        r_int m_offset = r_int(start_month) - one;
-        m = m - m_offset;
-        m = m % r_int(12);
-        m /= r_int(3);
-        return m + one;
+        r_int m = month() - 1;
+        r_int m_offset = r_int(start_month) - 1;
+        m = (m - m_offset) % 12;
+        m /= 3;
+        return m + 1;
     }
     
     // Month of the year
