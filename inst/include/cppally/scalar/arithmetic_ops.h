@@ -57,7 +57,7 @@ inline constexpr bool mul_overflow(I a, I b, I& out) noexcept {
 
 // Floored quotient, matching R's %/%
 template <CppIntegerType I>
-inline constexpr I floor_div(I a, I b) noexcept {
+inline constexpr I floor_div_impl(I a, I b) noexcept {
   I q = a / b;
   if ((a % b) != 0 && ((a > 0) != (b > 0))){
   --q;
@@ -66,7 +66,7 @@ inline constexpr I floor_div(I a, I b) noexcept {
 }
 
 template <CppFloatType F>
-inline constexpr F floor_div(F a, F b) noexcept {
+inline constexpr F floor_div_impl(F a, F b) noexcept {
   return floor2(a / b);
 }
 
@@ -82,7 +82,7 @@ inline constexpr I floor_mod(I a, I b) noexcept {
 
 template <CppFloatType F>
 inline constexpr F floor_mod(F a, F b) noexcept {
-  return a - (b * floor_div(a, b));
+  return a - (b * floor_div_impl(a, b));
 }
 
 template <RMathType T, RMathType U>
@@ -246,6 +246,21 @@ inline constexpr auto operator%(T lhs, U rhs) noexcept {
   }
 }
 
+// Floored division
+template <MathType T, MathType U>
+  requires (RMathType<T> || RMathType<U>)
+inline constexpr auto floor_div(T lhs, U rhs) noexcept {
+  using common_t = common_math_t<T, U>;
+  
+  if constexpr (RIntegerType<common_t>){
+    common_t a = internal::coerce_number<common_t>(lhs);
+    common_t b = internal::coerce_number<common_t>(rhs);
+    return (internal::any_arithmetic_na(a, b) || unwrap(b) == 0) ? common_t::na() : common_t(internal::floor_div_impl(unwrap(a), unwrap(b)));
+  } else {
+    return r_dbl(internal::floor_div_impl(unwrap(internal::coerce_number<r_dbl>(lhs)), unwrap(internal::coerce_number<r_dbl>(rhs))));
+  }
+}
+
 template <RNumber T, MathType U>
 inline constexpr T& operator+=(T& lhs, U rhs) noexcept {
   auto res = lhs + rhs;
@@ -277,29 +292,10 @@ inline constexpr T& operator%=(T& lhs, U rhs) noexcept {
 // `/=` uses true division for r_dbl and floored division (R's `%/%`) for integers
 template <RNumber T, MathType U>
 inline constexpr T& operator/=(T& lhs, U rhs) noexcept {
-  using common_t = common_math_t<T, U>;
-  using unwrapped_common_t = unwrap_t<common_t>;
-
-  if (internal::any_arithmetic_na(lhs, rhs)){
-    lhs = std::remove_cvref_t<T>::na();
-    return lhs;
-  }
-
-  if constexpr (RIntegerType<common_t>){
-    if (unwrap(rhs) == 0){
-      lhs = std::remove_cvref_t<T>::na();
-    } else {
-      unwrapped_common_t a = static_cast<unwrapped_common_t>(unwrap(lhs));
-      unwrapped_common_t b = static_cast<unwrapped_common_t>(unwrap(rhs));
-      unwrapped_common_t q = internal::floor_div(a, b);
-      lhs = internal::coerce_number<T>(common_t(q));
-    }
+  if constexpr (RIntegerType<T>){
+    lhs = internal::coerce_number<T>(floor_div(lhs, rhs));
   } else {
-    double res = unwrap(lhs / rhs);
-    if constexpr (RIntegerType<T>){
-      res = internal::floor2(res); // integer target matches R's %/%
-    }
-    lhs = internal::coerce_number<T>(r_dbl(res));
+    lhs = internal::coerce_number<T>(lhs / rhs);
   }
   return lhs;
 }
