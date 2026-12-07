@@ -21,6 +21,20 @@ result than before.
 
 - An unrecognised timezone now results in `NA` instead of being treated as UTC.
 
+## Other changes
+
+- Minimum R dependency has been lowered from R 4.5.0 to R 4.2.0.
+
+## New features
+
+- Timezone handling (see Timezones)
+
+- Registering functions with default arguments (see Default arguments)
+
+- Strings are now compared by their text across the API (see Encoding-aware strings)
+
+- New `r_date` and `r_psxct` member `quarter()`
+
 ## Improvements
 
 - `cpp_source()` now runs `[[cppally::init]]` calls when the code is loaded.
