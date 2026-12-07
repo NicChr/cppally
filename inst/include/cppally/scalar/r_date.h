@@ -193,7 +193,7 @@ struct r_date {
             return lhs;
         }
 
-        r_date rhs = add_months(whole_months + r_int(1), on_impossible);
+        r_date rhs = add_months(whole_months + 1, on_impossible);
         return interpolate(lhs, rhs, /*fraction = */ m - whole_months);
     }
 
@@ -214,7 +214,7 @@ struct r_date {
             return lhs;
         }
 
-        r_date rhs = add_months((whole_blocks + r_dbl(1.0)) * k, on_impossible);
+        r_date rhs = add_months((whole_blocks + 1.0) * k, on_impossible);
         return interpolate(lhs, rhs, /*fraction = */ n - whole_blocks);
     }
 
@@ -237,7 +237,7 @@ struct r_date {
 
         } else if constexpr (unit == "years") {
 
-            return add_months(n_units, on_impossible, w * r_dbl(12.0));
+            return add_months(n_units, on_impossible, w * 12.0);
 
         } else if constexpr (unit == "months") {
 
@@ -245,7 +245,7 @@ struct r_date {
 
         } else if constexpr (unit == "weeks") {
 
-            return add_days(n_units * w * r_dbl(7.0));
+            return add_days(n_units * w * 7.0);
 
         } else if constexpr (unit == "days"){
 
@@ -253,15 +253,15 @@ struct r_date {
 
         } else if constexpr (unit == "hours"){
 
-            return add_days((n_units * w) / r_dbl(24.0));
+            return add_days((n_units * w) / 24.0);
 
         } else if constexpr (unit == "minutes"){
 
-            return add_days((n_units * w) / r_dbl(1440.0));
+            return add_days((n_units * w) / 1440.0);
 
         } else { // Seconds
 
-            return add_days((n_units * w) / r_dbl(86400.0));
+            return add_days((n_units * w) / 86400.0);
 
         }
     }
@@ -483,7 +483,7 @@ inline constexpr r_dbl diff_days(r_date x, r_date y) noexcept {
 inline constexpr r_dbl diff_month_blocks(r_date x, r_date y, r_dbl k, r_dbl estimate, bool fractional, roll on_impossible) noexcept {
 
     r_date small_int_start = x.add<"months">(estimate * k, on_impossible);
-    r_date big_int_end = x.add<"months">((estimate + r_dbl(1.0)) * k, on_impossible);
+    r_date big_int_end = x.add<"months">((estimate + 1.0) * k, on_impossible);
 
     r_dbl ratio = diff_days(small_int_start, y) / diff_days(small_int_start, big_int_end);
 
@@ -492,7 +492,7 @@ inline constexpr r_dbl diff_month_blocks(r_date x, r_date y, r_dbl k, r_dbl esti
         estimate = estimate + r_dbl(unwrap(ratio) < 0.0 ? -1.0 : 1.0);
 
         small_int_start = x.add<"months">(estimate * k, on_impossible);
-        big_int_end = x.add<"months">((estimate + r_dbl(1.0)) * k, on_impossible);
+        big_int_end = x.add<"months">((estimate + 1.0) * k, on_impossible);
 
         ratio = diff_days(small_int_start, y) / diff_days(small_int_start, big_int_end);
     }
@@ -563,7 +563,7 @@ inline constexpr r_dbl time_diff(r_date x, r_date y, double width = 1.0, roll on
 
     } else if constexpr (unit == "years") {
 
-        return internal::diff_months(x, y, w * r_dbl(12.0), true, on_impossible);
+        return internal::diff_months(x, y, w * 12.0, true, on_impossible);
 
     } else if constexpr (unit == "months") {
 
@@ -571,7 +571,7 @@ inline constexpr r_dbl time_diff(r_date x, r_date y, double width = 1.0, roll on
 
     } else if constexpr (unit == "weeks"){
 
-        return internal::diff_days(x, y) / (r_dbl(7.0) * w);
+        return internal::diff_days(x, y) / (w * 7.0);
 
     } else if constexpr (unit == "days"){
 
@@ -580,17 +580,17 @@ inline constexpr r_dbl time_diff(r_date x, r_date y, double width = 1.0, roll on
 
     } else if constexpr (unit == "hours"){
 
-        r_dbl out = internal::diff_days(x, y) * r_dbl(24.0);
+        r_dbl out = internal::diff_days(x, y) * 24.0;
         return width == 1.0 ? out : out / w;
 
     } else if constexpr (unit == "minutes"){
 
-        r_dbl out = internal::diff_days(x, y) * r_dbl(1440.0);
+        r_dbl out = internal::diff_days(x, y) * 1440.0;
         return width == 1.0 ? out : out / w;
 
     } else { // Seconds
 
-        r_dbl out = internal::diff_days(x, y) * r_dbl(86400.0);
+        r_dbl out = internal::diff_days(x, y) * 86400.0;
         return width == 1.0 ? out : out / w;
 
     }

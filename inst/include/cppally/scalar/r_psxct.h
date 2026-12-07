@@ -419,7 +419,7 @@ struct r_psxct {
             return lhs;
         }
 
-        r_psxct rhs = add_months(whole_months + r_int(1), on_impossible);
+        r_psxct rhs = add_months(whole_months + 1, on_impossible);
         return interpolate(lhs, rhs, /*fraction = */ m - whole_months);
     }
 
@@ -440,7 +440,7 @@ struct r_psxct {
             return lhs;
         }
 
-        r_psxct rhs = add_months((whole_blocks + r_dbl(1.0)) * k, on_impossible);
+        r_psxct rhs = add_months((whole_blocks + 1.0) * k, on_impossible);
         return interpolate(lhs, rhs, /*fraction = */ n - whole_blocks);
     }
 
@@ -467,7 +467,7 @@ struct r_psxct {
 
         } else if constexpr (time_axis == timeline::clock && unit == "years") {
 
-            return add_months(n_units, on_impossible, w * r_dbl(12.0));
+            return add_months(n_units, on_impossible, w * 12.0);
 
         } else {
 
@@ -602,7 +602,7 @@ struct r_psxct {
 
     // The date on the zone's clock time
     constexpr r_date as_date() const noexcept {
-        return r_date(r_dbl(internal::floor2(to_clock().seconds_since_epoch() / r_dbl(86400.0))));
+        return r_date(r_dbl(internal::floor2(to_clock().seconds_since_epoch() / 86400.0)));
     }
 
     // today's time based on unix time in fractional seconds (to microsecond level)
@@ -709,7 +709,7 @@ struct r_psxct {
 };
 
 inline constexpr r_psxct r_date::as_datetime() const noexcept {
-    return r_psxct(days_since_epoch() * r_dbl(86400.0));
+    return r_psxct(days_since_epoch() * 86400.0);
 }
 
 namespace internal {
@@ -818,7 +818,7 @@ inline constexpr r_dbl time_diff(r_psxct x, r_psxct y, double width, roll on_imp
 
     } else if constexpr (unit == "years") {
 
-        return internal::diff_months(x, y, w * r_dbl(12.0), true, on_impossible);
+        return internal::diff_months(x, y, w * 12.0, true, on_impossible);
 
     } else if constexpr (unit == "months") {
 
