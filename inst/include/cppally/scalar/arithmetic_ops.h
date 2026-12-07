@@ -152,7 +152,7 @@ inline constexpr auto operator+(T lhs, U rhs) noexcept {
     // and because this is C++20, two's complement applies, which means we can check whether the top bit is set via < 0
     bool bad = (((a ^ s) & (b ^ s)) < 0) | internal::any_arithmetic_na(lhs, rhs);
     return bad ? common_t::na() : common_t(s);
-  } else if constexpr (is<T, r_dbl> && is<U, r_dbl>){
+  } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
     return r_dbl(static_cast<double>(unwrap(lhs)) + static_cast<double>(unwrap(rhs)));
   } else {
     return internal::any_arithmetic_na(lhs, rhs) ? 
@@ -180,7 +180,7 @@ inline constexpr auto operator-(T lhs, U rhs) noexcept {
     // Overflowed iff a and b differ in sign and s does not share a's sign
     bool bad = (((a ^ b) & (a ^ s)) < 0) | internal::any_arithmetic_na(lhs, rhs);
     return bad ? common_t::na() : common_t(s);
-  } else if constexpr (is<T, r_dbl> && is<U, r_dbl>){
+  } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
     return r_dbl(static_cast<double>(unwrap(lhs)) - static_cast<double>(unwrap(rhs)));
   } else {
     return internal::any_arithmetic_na(lhs, rhs) ?
@@ -202,7 +202,7 @@ inline constexpr auto operator*(T lhs, U rhs) noexcept {
     I p;
     bool bad = internal::mul_overflow(a, b, p) | static_cast<int>(internal::any_arithmetic_na(lhs, rhs));
     return bad ? common_t::na() : common_t(p);
-  } else if constexpr (is<T, r_dbl> && is<U, r_dbl>){
+  } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
     return r_dbl(static_cast<double>(unwrap(lhs)) * static_cast<double>(unwrap(rhs)));
   } else {
     return internal::any_arithmetic_na(lhs, rhs) ?
