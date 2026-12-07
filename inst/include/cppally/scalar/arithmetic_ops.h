@@ -228,7 +228,9 @@ inline constexpr auto operator%(T lhs, U rhs) noexcept {
     common_t b = internal::coerce_number<common_t>(rhs);
     return (internal::any_arithmetic_na(a, b) || unwrap(b) == 0) ? common_t::na() : common_t(internal::floor_mod(unwrap(a), unwrap(b)));
   } else {
-    return r_dbl(internal::floor_mod(unwrap(internal::coerce_number<r_dbl>(lhs)), unwrap(internal::coerce_number<r_dbl>(rhs))));
+    double a = internal::coerce_number<r_dbl>(lhs);
+    double b = internal::coerce_number<r_dbl>(rhs);
+    return r_dbl(internal::floor_mod(a, b));
   }
 }
 
@@ -243,7 +245,9 @@ inline constexpr auto floor_div(T lhs, U rhs) noexcept {
     common_t b = internal::coerce_number<common_t>(rhs);
     return (internal::any_arithmetic_na(a, b) || unwrap(b) == 0) ? common_t::na() : common_t(internal::floor_div_impl(unwrap(a), unwrap(b)));
   } else {
-    return r_dbl(internal::floor_div_impl(unwrap(internal::coerce_number<r_dbl>(lhs)), unwrap(internal::coerce_number<r_dbl>(rhs))));
+    double a = internal::coerce_number<r_dbl>(lhs);
+    double b = internal::coerce_number<r_dbl>(rhs);
+    return r_dbl(internal::floor_div_impl(a, b));
   }
 }
 
