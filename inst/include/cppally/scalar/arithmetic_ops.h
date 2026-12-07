@@ -153,7 +153,7 @@ inline constexpr auto operator+(T lhs, U rhs) noexcept {
     bool bad = (((a ^ s) & (b ^ s)) < 0) | internal::any_arithmetic_na(lhs, rhs);
     return bad ? common_t::na() : common_t(s);
   } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
-    return r_dbl(static_cast<double>(unwrap(lhs)) + static_cast<double>(unwrap(rhs)));
+    return r_dbl(unwrap(lhs) + unwrap(rhs));
   } else {
     return internal::any_arithmetic_na(lhs, rhs) ? 
     common_t::na() : 
@@ -181,7 +181,7 @@ inline constexpr auto operator-(T lhs, U rhs) noexcept {
     bool bad = (((a ^ b) & (a ^ s)) < 0) | internal::any_arithmetic_na(lhs, rhs);
     return bad ? common_t::na() : common_t(s);
   } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
-    return r_dbl(static_cast<double>(unwrap(lhs)) - static_cast<double>(unwrap(rhs)));
+    return r_dbl(unwrap(lhs) - unwrap(rhs));
   } else {
     return internal::any_arithmetic_na(lhs, rhs) ?
     common_t::na() :
@@ -203,7 +203,7 @@ inline constexpr auto operator*(T lhs, U rhs) noexcept {
     bool bad = internal::mul_overflow(a, b, p) | static_cast<int>(internal::any_arithmetic_na(lhs, rhs));
     return bad ? common_t::na() : common_t(p);
   } else if constexpr (is<common_t, r_dbl> && is<unwrap_t<T>, double> && is<unwrap_t<U>, double>){
-    return r_dbl(static_cast<double>(unwrap(lhs)) * static_cast<double>(unwrap(rhs)));
+    return r_dbl(unwrap(lhs) * unwrap(rhs));
   } else {
     return internal::any_arithmetic_na(lhs, rhs) ?
     common_t::na() :
