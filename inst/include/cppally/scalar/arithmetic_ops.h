@@ -214,7 +214,7 @@ inline constexpr auto operator*(T lhs, U rhs) noexcept {
 template <MathType T, MathType U>
   requires (RMathType<T> || RMathType<U>)
 inline constexpr r_dbl operator/(T lhs, U rhs) noexcept {
-  return internal::any_arithmetic_na(lhs, rhs) ? r_dbl::na() : r_dbl(static_cast<double>(unwrap(lhs)) / static_cast<double>(unwrap(rhs)));
+  return r_dbl(unwrap(internal::coerce_number<r_dbl>(lhs)) / unwrap(internal::coerce_number<r_dbl>(rhs)));
 }
 
 template <MathType T, MathType U>
