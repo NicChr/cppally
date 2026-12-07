@@ -43,11 +43,6 @@ inline r_sexp make_pairlist(std::initializer_list<named_arg<r_sexp>> args) {
   return out;
 }
 
-inline r_sexp empty_fn(){
-  static r_sexp& empty_clo = *new r_sexp(safe[R_mkClosure](R_NilValue, R_NilValue, env::empty_env));
-  return empty_clo;
-}
-
 }
 
 template <string_literal pkg>
@@ -74,7 +69,7 @@ struct r_function {
     using value_type = r_sexp;
   
     // By default, construct a NULL returning empty fn
-    r_function() : r_function(internal::empty_fn(), internal::no_checks_tag{}) {}
+    r_function() : r_function(empty_fn(), internal::no_checks_tag{}) {}
     
     explicit r_function(r_sexp x) : value(std::move(x)) {
       internal::check_valid_storage<r_function>(value);
@@ -133,6 +128,13 @@ struct r_function {
         SETCAR(cell, R_NilValue);
       }
       return out;
+    }
+
+    static r_sexp empty_fn() {
+      static r_sexp& empty_clo = *new r_sexp(
+        r_function("function", env::base_env)({r_null, r_null}, env::empty_env)
+      );
+      return empty_clo;
     }
 
 };

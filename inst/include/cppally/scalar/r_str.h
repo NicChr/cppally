@@ -12,6 +12,14 @@
 #include <string_view>
 #include <cstring> // For strcmp
 #include <cstdio> // For snprintf
+#if R_VERSION < R_Version(4, 5, 0)
+#include <cstdlib>
+#ifdef _WIN32
+#include <clocale>
+#else
+#include <langinfo.h>
+#endif
+#endif
 
 namespace cppally {
 
@@ -51,6 +59,62 @@ inline SEXP mk_char(std::string_view x, str_encoding enc = str_encoding::utf8, b
   }
   return mk_char(x.data(), x.size(), enc);
 }
+
+#if R_VERSION < R_Version(4, 5, 0)
+
+enum class locale_codeset { utf8, latin1, other };
+
+inline bool ascii_iequals(const char *x, const char *y) noexcept {
+  for (; *x != '\0' && *y != '\0'; ++x, ++y) {
+    char a = (*x >= 'A' && *x <= 'Z') ? static_cast<char>(*x - 'A' + 'a') : *x;
+    char b = (*y >= 'A' && *y <= 'Z') ? static_cast<char>(*y - 'A' + 'a') : *y;
+    if (a != b) {
+      return false;
+    }
+  }
+  return *x == *y;
+}
+
+// Similar rules to R's R_check_locale()
+#ifdef _WIN32
+inline locale_codeset ctype_codeset() noexcept {
+  const char *loc = std::setlocale(LC_CTYPE, nullptr);
+  const char *dot = loc ? std::strrchr(loc, '.') : nullptr;
+  if (dot == nullptr) {
+    return locale_codeset::other;
+  }
+  int cp = 0;
+  if (dot[1] >= '0' && dot[1] <= '9') {
+    cp = std::atoi(dot + 1);
+  } else if (ascii_iequals(dot + 1, "UTF-8") || ascii_iequals(dot + 1, "UTF8")) {
+    cp = 65001;
+  }
+  if (cp == 65001) {
+    return locale_codeset::utf8;
+  }
+  if (cp == 1252) {
+    return locale_codeset::latin1;
+  }
+  return locale_codeset::other;
+}
+#else
+inline locale_codeset ctype_codeset() noexcept {
+  const char *cs = nl_langinfo(CODESET);
+  if (ascii_iequals(cs, "UTF-8")) {
+    return locale_codeset::utf8;
+  }
+  if (std::strcmp(cs, "ISO-8859-1") == 0 || ascii_iequals(cs, "ISO8859-1")) {
+    return locale_codeset::latin1;
+  }
+  #ifdef __APPLE__
+  if (*cs == '\0' && (MB_CUR_MAX == 4 || MB_CUR_MAX == 6)) {
+    return locale_codeset::utf8;
+  }
+  #endif
+  return locale_codeset::other;
+}
+#endif
+#endif
 
 }
 
@@ -120,25 +184,72 @@ struct r_str_view {
   // True for ASCII, UTF-8 marked strings, and native (unmarked) strings in a UTF-8 locale.
   // Does not check that the bytes are valid UTF-8.
   bool is_utf8() const noexcept {
+    #if R_VERSION >= R_Version(4, 5, 0)
     return static_cast<bool>(Rf_charIsUTF8(unwrap(*this)));
+    #else
+    if (is_na()) {
+      return false;
+    }
+    switch (encoding()) {
+      case str_encoding::utf8: return true;
+      case str_encoding::native: {
+        return bytes_are_ascii() || internal::string::ctype_codeset() == internal::string::locale_codeset::utf8;
+      }
+      default: return false;
+    }
+    #endif
   }
 
   // Is string ASCII? The bytes ARE checked, so if true, they are also valid UTF-8 and Latin-1.
   bool is_ascii() const noexcept {
+    #if R_VERSION >= R_Version(4, 5, 0)
     return static_cast<bool>(Rf_charIsASCII(unwrap(*this)));
+    #else
+    // R drops the encoding mark of all-ASCII strings, so only native ones can be ASCII
+    return !is_na() && encoding() == str_encoding::native && bytes_are_ascii();
+    #endif
   }
 
   // Is string Latin-1?
   // True for ASCII, Latin-1 marked strings, and native (unmarked) strings in a Latin-1 locale.
   // Bytes are not checked, only the mark and locale decide the result.
   bool is_latin1() const noexcept {
+    #if R_VERSION >= R_Version(4, 5, 0)
     return static_cast<bool>(Rf_charIsLatin1(unwrap(*this)));
+    #else
+    if (is_na()) {
+      return false;
+    }
+    switch (encoding()) {
+      case str_encoding::latin1: return true;
+      case str_encoding::native: {
+        return bytes_are_ascii() || internal::string::ctype_codeset() == internal::string::locale_codeset::latin1;
+      }
+      default: return false;
+    }
+    #endif
   }
   // Would converting to UTF-8 (via `as_utf8()`) change the bytes?
   // NA and strings with `str_encoding::bytes` are not translated.
   bool needs_utf8_translation() const noexcept {
     return !is_na() && !is_utf8() && encoding() != str_encoding::bytes;
   }
+
+  #if R_VERSION < R_Version(4, 5, 0)
+  private:
+
+  // Text is ASCII if every byte <= 127
+  bool bytes_are_ascii() const noexcept {
+    const unsigned char *p = reinterpret_cast<const unsigned char *>(c_str());
+    int n = n_bytes();
+    for (int i = 0; i < n; ++i) {
+      if (p[i] > 127) {
+        return false;
+      }
+    }
+    return true;
+  }
+  #endif
 
 };
 

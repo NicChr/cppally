@@ -26,6 +26,10 @@
 #include <iosfwd> // Forward declarations for strings
 #include <cstdint>
 
+#if R_VERSION < R_Version(4, 2, 0)
+#error "cppally requires R >= 4.2.0"
+#endif
+
 #if R_VERSION >= R_Version(4, 6, 0)
 #define CPPALLY_HAS_RESIZABLE_VECTORS 1
 #endif
