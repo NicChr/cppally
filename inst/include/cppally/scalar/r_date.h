@@ -96,7 +96,7 @@ struct r_date {
             return;
         }
         
-        if (year < static_cast<int>(chrono::year::min()) || year > static_cast<int>(chrono::year::max())) {
+        if (year < static_cast<int>(chrono::year::min()) || year > static_cast<int>(chrono::year::max())) [[unlikely]] {
             value = r_dbl::na();
             return;
         }
@@ -104,7 +104,7 @@ struct r_date {
         unsigned int m = static_cast<unsigned int>(month);
         unsigned int d = static_cast<unsigned int>(day);
 
-        if (m > 12 || d > 31) {
+        if (m > 12 || d > 31) [[unlikely]] {
             value = r_dbl::na();
             return;
         }
@@ -113,7 +113,7 @@ struct r_date {
 
         r_dbl out;
 
-        if (!ymd.ok()) {
+        if (!ymd.ok()) [[unlikely]] {
             out = r_dbl::na();
         } else {
             out = r_dbl(static_cast<double>(chrono::sys_days{ymd}.time_since_epoch().count()));

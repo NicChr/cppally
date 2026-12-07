@@ -255,11 +255,11 @@ struct r_psxct {
 
         namespace chrono = std::chrono;
 
-        if (r_int(year).is_na()){
+        if (r_int(year).is_na() || r_dbl(second).is_na()){
             return r_dbl::na();
         }
 
-        if (year < static_cast<int>(chrono::year::min()) || year > static_cast<int>(chrono::year::max())) {
+        if (year < static_cast<int>(chrono::year::min()) || year > static_cast<int>(chrono::year::max())) [[unlikely]] {
             return r_dbl::na();
         }
 
@@ -268,13 +268,13 @@ struct r_psxct {
         unsigned int h = static_cast<unsigned int>(hour);
         unsigned int mi = static_cast<unsigned int>(minute);
 
-        if (mo > 12 || d > 31 || h > 23 || mi > 59 || !(second >= 0.0 && second < 60.0)) {
+        if (mo > 12 || d > 31 || h > 23 || mi > 59 || !(second >= 0.0 && second < 60.0)) [[unlikely]] {
             return r_dbl::na();
         }
 
         auto ymd = chrono::year{year} / chrono::month{mo} / chrono::day{d};
 
-        if (!ymd.ok()) {
+        if (!ymd.ok()) [[unlikely]] {
             return r_dbl::na();
         }
 
