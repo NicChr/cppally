@@ -39,6 +39,8 @@ result than before.
 
 - `cpp_source()` now runs `[[cppally::init]]` calls when the code is loaded.
 
+- Better `NaN` preservation in double arithmetic, e.g. `r_dbl::nan() / 2` = `r_dbl::nan()`
+
 - The year/month/day/hour/minute/second constructor for `r_psxct()` now defaults 
 hour, minute and second to 0. E.g. `r_psxct(2026, 1, 1)` is 2026-01-01 00:00:00 UTC.
 
