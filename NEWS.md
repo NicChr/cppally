@@ -23,7 +23,7 @@ result than before.
 
 ## Other changes
 
-- Minimum R dependency has been lowered from R 4.5.0 to R 4.2.0.
+- Minimum R dependency has been lowered from R 4.5.0 to R 4.3.0.
 
 ## New features
 

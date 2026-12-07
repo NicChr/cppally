@@ -26,8 +26,8 @@
 #include <iosfwd> // Forward declarations for strings
 #include <cstdint>
 
-#if R_VERSION < R_Version(4, 2, 0)
-#error "cppally requires R >= 4.2.0"
+#if R_VERSION < R_Version(4, 3, 0)
+#error "cppally requires R >= 4.3.0"
 #endif
 
 #if R_VERSION >= R_Version(4, 6, 0)
