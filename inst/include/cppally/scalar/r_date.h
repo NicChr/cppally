@@ -302,8 +302,7 @@ struct r_date {
     // A year has either 52 or 53 full ISO weeks, which has the advantage that all ISO weeks have 7 days.
     constexpr r_int iso_week() const noexcept {
         r_date thursday = add_days(r_dbl(4) - wday(/*week_start=*/ 1));
-        r_int yd = thursday.yday();
-        return yd.is_na() ? yd : r_int( ((unwrap(yd) - 1) / 7) + 1 );
+        return thursday.week();
     }
 
     constexpr r_int iso_year() const noexcept {
