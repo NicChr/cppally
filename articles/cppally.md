@@ -952,7 +952,7 @@ r_psxct get_now(){
 get_today()
 #> [1] "2026-12-08"
 get_now()
-#> [1] "2026-12-08 08:10:57 UTC"
+#> [1] "2026-12-08 16:22:23 UTC"
 ```
 
 #### Adding days, months, and years

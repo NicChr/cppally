@@ -80,12 +80,12 @@ mark(large[[1]])
 #> # A tibble: 1 × 6
 #>   expression      min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr> <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 large[[1]]   99.9ns    131ns  4681028.        0B        0
+#> 1 large[[1]]    130ns    150ns  4997184.        0B        0
 mark(large[[length(large)]])
 #> # A tibble: 1 × 6
 #>   expression                  min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr>             <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 large[[length(large)]]    200ns    230ns  3865675.        0B        0
+#> 1 large[[length(large)]]    220ns    250ns  3663947.        0B        0
 ```
 
 Since R scans the names each time, lookup by name is O(n) and can be
@@ -100,8 +100,8 @@ mark(
 #> # A tibble: 2 × 6
 #>   expression      min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr> <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 by_name       120ns    150ns  6422048.        0B        0
-#> 2 by_index      110ns    130ns  7031349.        0B        0
+#> 1 by_name       150ns    170ns  5751786.        0B        0
+#> 2 by_index      130ns    150ns  6200000.        0B        0
 
 mark(
     by_name = large[["name_100000"]], 
@@ -110,8 +110,8 @@ mark(
 #> # A tibble: 2 × 6
 #>   expression      min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr> <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 by_name       584µs    606µs     1634.        0B        0
-#> 2 by_index      110ns    130ns  6723000.        0B        0
+#> 1 by_name       537µs    551µs     1810.        0B        0
+#> 2 by_index      130ns    150ns  6332241.        0B        0
 ```
 
 If we created a hash table of names-values, we could speedup repeated
@@ -143,9 +143,9 @@ mark(
 #> # A tibble: 3 × 6
 #>   expression          min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr>     <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 by_name           585µs    605µs     1644.        0B      0  
-#> 2 by_index          110ns    130ns  7111669.        0B      0  
-#> 3 by_hashed_name    831ns    931ns   989902.        0B     99.0
+#> 1 by_name           537µs    551µs     1811.        0B       0 
+#> 2 by_index          130ns    150ns  6451294.        0B       0 
+#> 3 by_hashed_name    861ns    912ns  1022881.        0B     102.
 ```
 
 That worked! Extracting the value associated with the last name using
@@ -303,8 +303,8 @@ mark(
 #> # A tibble: 2 × 6
 #>   expression              min   median `itr/sec` mem_alloc `gc/sec`
 #>   <bch:expr>         <bch:tm> <bch:tm>     <dbl> <bch:byt>    <dbl>
-#> 1 cppally_one_lookup    356µs    388µs     2544.   781.3KB        0
-#> 2 base_one_lookup       619µs    635µs     1562.    21.6KB        0
+#> 1 cppally_one_lookup    373µs    374µs     2636.   781.3KB        0
+#> 2 base_one_lookup       539µs    553µs     1800.    21.6KB        0
 ```
 
 ## The cost of many lookups
