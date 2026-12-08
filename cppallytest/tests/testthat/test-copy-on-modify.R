@@ -22,7 +22,9 @@ test_that("copy-on-modify preserves the caller's vector", {
     code = reverse_src,
     copy_on_modify = TRUE,
     env = env,
-    debug = TRUE
+    debug = TRUE,
+    tzdb = FALSE,
+    openmp = FALSE
   )
 
   x   <- c(1L, 2L, 3L, 4L)
@@ -42,7 +44,9 @@ test_that("without copy-on-modify, in-place mutation reaches the caller", {
     code = reverse_src,
     copy_on_modify = FALSE,
     env = env,
-    debug = TRUE
+    debug = TRUE,
+    tzdb = FALSE,
+    openmp = FALSE
   )
 
   x   <- c(1L, 2L, 3L, 4L)
@@ -78,7 +82,9 @@ test_that("copy-on-modify still mutates in place when the wrapper is sole owner"
     code = src,
     copy_on_modify = TRUE,
     env = env,
-    debug = TRUE
+    debug = TRUE,
+    tzdb = FALSE,
+    openmp = FALSE
   )
 
   expect_identical(env$com_iota_reversed(5L), c(5L, 4L, 3L, 2L, 1L))

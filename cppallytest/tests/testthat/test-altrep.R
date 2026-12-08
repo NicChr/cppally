@@ -51,7 +51,9 @@ test_that("preserve_altrep keeps ALTREP inputs lazy but correct", {
     code = altrep_src,
     preserve_altrep = TRUE,
     env = env,
-    debug = TRUE
+    debug = TRUE,
+    tzdb = FALSE,
+    openmp = FALSE
   )
 
   x <- 1:1000                                       # ALTREP compact integer sequence
@@ -80,7 +82,9 @@ test_that("without preserve_altrep, ALTREP inputs are materialised eagerly", {
     code = altrep_src,
     preserve_altrep = FALSE,
     env = env,
-    debug = TRUE
+    debug = TRUE,
+    tzdb = FALSE,
+    openmp = FALSE
   )
 
   x <- 1:1000

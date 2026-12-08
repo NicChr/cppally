@@ -81,12 +81,18 @@ compile_narrowed_libs <- function(){
   skip_if_cannot_cpp_source()
   if (!isTRUE(dispatch_env$narrowed_ready)){
     cppally::cpp_source(
-      code = narrow_src, env = dispatch_env, debug = TRUE,
+      code = narrow_src, env = dispatch_env,
+      debug = TRUE,
+      tzdb = FALSE,
+      openmp = FALSE,
       scalar_types = c("r_int", "r_dbl"),
       r_sexp = FALSE, data_frames = FALSE, factors = FALSE
     )
     cppally::cpp_source(
-      code = str_src, env = dispatch_env, debug = TRUE,
+      code = str_src, env = dispatch_env,
+      debug = TRUE,
+      tzdb = FALSE,
+      openmp = FALSE,
       scalar_types = "r_str",
       r_sexp = FALSE, data_frames = FALSE, factors = FALSE
     )
@@ -97,7 +103,7 @@ compile_narrowed_libs <- function(){
 compile_default_lib <- function(){
   skip_if_cannot_cpp_source()
   if (!isTRUE(dispatch_env$default_ready)){
-    cppally::cpp_source(code = default_src, env = dispatch_env, debug = TRUE)
+    cppally::cpp_source(code = default_src, env = dispatch_env, debug = TRUE, tzdb = FALSE, openmp = FALSE)
     dispatch_env$default_ready <- TRUE
   }
 }
