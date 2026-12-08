@@ -162,17 +162,28 @@ struct r_vec {
   // Cached time-zone
   [[no_unique_address]] std::conditional_t<RPsxctType<T>, const internal::zone_record*, internal::no_zone> m_zone{};
 
-  void initialise_data_pointer(){
-#ifdef CPPALLY_PRESERVE_ALTREP
+  ptr_t get_data() const {
+    if constexpr (is_write_barrier_protected) {
+      return internal::vector_ptr_ro<T>(value);
+    } else {
+      return internal::vector_ptr<T>(value);
+    }
+  }
+
+  CPPALLY_NOINLINE ptr_t safe_get_data() const {
+    return internal::unwind_protect([this]{ return get_data(); });
+  }
+
+  void initialise_data(){
+    bool altrep = is_altrep();
+    #ifdef CPPALLY_PRESERVE_ALTREP
     // For ALTREP leave m_data null so get/view go through elt<T>
     // data() will materialise on first call
-    if (is_altrep()) return;
-#endif
-    if constexpr (is_write_barrier_protected){
-      m_data = is_altrep() ? safe[internal::vector_ptr_ro<T>](value) : internal::vector_ptr_ro<T>(value);
-    } else {
-      m_data = is_altrep() ? safe[internal::vector_ptr<T>](value) : internal::vector_ptr<T>(value);
+    if (altrep){
+      return;
     }
+    #endif
+    m_data = altrep ? safe_get_data() : get_data();
   }
 
   template <typename U>
@@ -219,6 +230,23 @@ struct r_vec {
 
   public:
 
+  #ifdef CPPALLY_PRESERVE_ALTREP
+  // Direct data access - materialises data for ALTREP vectors.
+  // `get()`, `view()` and `set()` are preferred.
+  // Logically const: may lazily fill the mutable m_data cache, so not thread-safe until materialised.
+  ptr_t data() const {
+    if (!is_materialised() && !is_null()) [[unlikely]] {
+        m_data = safe_get_data();
+    }
+    return m_data;
+  }
+  #else
+  // Direct data access - `get()`, `view()` and `set()` are preferred.
+  ptr_t data() const noexcept {
+    return m_data;
+  }
+  #endif
+
   // ----- Constructors -----
 
   // Construct new r_vec of length n
@@ -229,7 +257,7 @@ struct r_vec {
                         , m_capacity(-1)
   #endif
   {
-    initialise_data_pointer();
+    initialise_data();
   }
 
   #ifdef CPPALLY_HAS_RESIZABLE_VECTORS
@@ -238,7 +266,7 @@ struct r_vec {
     explicit r_vec(N n, resizable) : value(internal::new_vec_impl<data_type>(static_cast<r_size_t>(n), true)),
                                      m_length(static_cast<r_size_t>(n)),
                                      m_capacity(static_cast<r_size_t>(n)) {
-      initialise_data_pointer();
+      initialise_data();
     }
 
     // Resizable vector of length n and capacity >= n
@@ -267,7 +295,7 @@ struct r_vec {
       internal::check_valid_storage<r_vec<T>>(value);
       validate_class<T>();
       initialise_length_and_capacity();
-      initialise_data_pointer();
+      initialise_data();
       cache_zone();
     }
   }
@@ -280,7 +308,7 @@ struct r_vec {
   explicit r_vec(r_sexp s, internal::no_checks_tag) : value(std::move(s)) {
     if (!is_null()){
       initialise_length_and_capacity();
-      initialise_data_pointer();
+      initialise_data();
       cache_zone();
     }
   }
@@ -371,30 +399,6 @@ struct r_vec {
   void materialise() const {
     static_cast<void>(data());
   }
-
-  #ifdef CPPALLY_PRESERVE_ALTREP
-  // Direct data access - materialises data for ALTREP vectors.
-  // `get()`, `view()` and `set()` are preferred.
-  // Logically const: may lazily fill the mutable m_data cache, so not thread-safe until materialised.
-  ptr_t data() const {
-    if (!is_materialised()) [[unlikely]] {
-      if (is_null()){
-        return m_data;
-      }
-      if constexpr (is_write_barrier_protected) {
-        m_data = safe[internal::vector_ptr_ro<T>](*this);
-      } else {
-        m_data = safe[internal::vector_ptr<T>](*this);
-      }
-    }
-    return m_data;
-  }
-  #else
-  // Direct data access - `get()`, `view()` and `set()` are preferred.
-  ptr_t data() const noexcept {
-    return m_data;
-  }
-  #endif
 
   // Vector length
   r_size_t length() const noexcept {
