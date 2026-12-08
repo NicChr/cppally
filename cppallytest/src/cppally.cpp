@@ -1209,6 +1209,13 @@ extern "C" attribute_visible SEXP _cppallytest_pmap_add(SEXP x) {
   END_CPPALLY
 }
 // test_names.cpp
+bool com_enabled();
+extern "C" attribute_visible SEXP _cppallytest_com_enabled() {
+  BEGIN_CPPALLY
+  return cpp_to_r(::com_enabled());
+  END_CPPALLY
+}
+// test_names.cpp
 r_vec<r_str_view> test_names_inplace_mutation();
 extern "C" attribute_visible SEXP _cppallytest_test_names_inplace_mutation() {
   BEGIN_CPPALLY
@@ -1725,6 +1732,7 @@ extern "C" attribute_visible SEXP _cppallytest_test_default_args_templated_arg_g
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
+    {"_cppallytest_com_enabled",                       (DL_FUNC) &_cppallytest_com_enabled,                       0},
     {"_cppallytest_cpp_get_max_threads",               (DL_FUNC) &_cppallytest_cpp_get_max_threads,               0},
     {"_cppallytest_cpp_get_threads",                   (DL_FUNC) &_cppallytest_cpp_get_threads,                   0},
     {"_cppallytest_cpp_set_threads",                   (DL_FUNC) &_cppallytest_cpp_set_threads,                   1},

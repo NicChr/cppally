@@ -1,5 +1,9 @@
 test_that("names are mutated in-place across wrappers around the same SEXP", {
-  expect_identical(test_names_inplace_mutation(), "b")
+  if (com_enabled()){
+    expect_identical(test_names_inplace_mutation(), "a")
+  } else {
+    expect_identical(test_names_inplace_mutation(), "b")
+  }
 })
 
 test_that("a pre-built hash is invalidated by set_names", {

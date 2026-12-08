@@ -3,6 +3,15 @@
 
 using namespace cppally;
 
+[[cppally::register]]
+bool com_enabled(){
+    #ifdef CPPALLY_COPY_ON_MODIFY
+    return true;
+    #else
+    return false;
+    #endif
+}
+
 // Two wrappers around the same SEXP see each other's name changes
 [[cppally::register]]
 r_vec<r_str_view> test_names_inplace_mutation() {

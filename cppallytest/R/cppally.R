@@ -556,6 +556,10 @@ pmap_add <- function(x) {
   .Call(`_cppallytest_pmap_add`, x)
 }
 
+com_enabled <- function() {
+  .Call(`_cppallytest_com_enabled`)
+}
+
 test_names_inplace_mutation <- function() {
   .Call(`_cppallytest_test_names_inplace_mutation`)
 }
