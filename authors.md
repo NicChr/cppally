@@ -29,12 +29,12 @@ Source:
 [`DESCRIPTION`](https://github.com/NicChr/cppally/blob/main/DESCRIPTION)
 
 Christofides N (2026). *cppally: A 'C++20' API for R*. R package version
-1.2.1.9000, <https://nicchr.github.io/cppally/>.
+1.3.0, <https://nicchr.github.io/cppally/>.
 
     @Manual{,
       title = {cppally: A 'C++20' API for R},
       author = {Nick Christofides},
       year = {2026},
-      note = {R package version 1.2.1.9000},
+      note = {R package version 1.3.0},
       url = {https://nicchr.github.io/cppally/},
     }

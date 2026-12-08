@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">cppally</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -294,6 +294,13 @@
 <h3 id="automatic-protection">Automatic protection<a class="anchor" aria-label="anchor" href="#automatic-protection"></a>
 </h3>
 <p>Like the excellent cpp11 package, cppally also handles automatic protection for R objects. For more info see <a href="https://nicchr.github.io/cppally/articles/protection.html">Automatic Protection</a>.</p>
+</div>
+<div class="section level3">
+<h3 id="timezones">Timezones<a class="anchor" aria-label="anchor" href="#timezones"></a>
+</h3>
+<p>IANA timezone data is included by default as a compressed string literal and lazily initialised on first use. Because this can increase compile time and binary size, you can opt out with <code><a href="reference/use_without_tzdb.html">cppally::use_without_tzdb()</a></code> or by adding <code>-DCPPALLY_WITHOUT_TZDB</code> to <code>PKG_CPPFLAGS</code> in Makevars. With the flag enabled, only UTC date-times are supported and clock operations in other timezones return <code>NA</code>.</p>
+<p>Each <code>r_psxct</code> carries its own timezone, and <code>r_vec&lt;r_psxct&gt;</code> has a single <code>tzone</code> attribute for the entire vector. <code>r_psxct</code> elements retrieved (via <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code>/<code>view()</code>) inherit the vector’s <code>tzone</code>, and conversely, when building an <code>r_vec&lt;r_psxct&gt;</code> from one or more <code>r_psxct</code> scalars, the vector inherits the first scalar’s <code>tzone</code>. Assigning with <code>set()</code> or <code>push_back()</code> does not override the vector’s existing <code>tzone</code>.</p>
+<p>All <code>r_psxct</code> members are thread-safe except <code>as_str()</code> and <code>datetime_str()</code>, which allocate R strings, so timezone-heavy operations can run on multiple threads.</p>
 </div>
 <div class="section level3">
 <h3 id="altrep">ALTREP<a class="anchor" aria-label="anchor" href="#altrep"></a>

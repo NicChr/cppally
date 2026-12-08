@@ -284,13 +284,13 @@ mark(last_altrep_aware(1:10^5)) # No materialisation
 #> # A tibble: 1 × 13
 #>   expression      min median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time
 #>   <bch:expr>   <bch:> <bch:>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm>
-#> 1 last_altrep… 2.14µs 3.21µs   290931.    3.18KB        0 10000     0     34.4ms
+#> 1 last_altrep… 3.75µs 5.45µs   183699.    3.18KB        0 10000     0     54.4ms
 #> # ℹ 4 more variables: result <list>, memory <list>, time <list>, gc <list>
 mark(last_altrep_unaware(1:10^5)) # Materialises full vector
 #> # A tibble: 1 × 13
 #>   expression      min median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time
 #>   <bch:expr>   <bch:> <bch:>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm>
-#> 1 last_altrep… 22.9µs   24µs    29779.     391KB     235.  4936    39      166ms
+#> 1 last_altrep… 39.8µs 40.8µs    20901.     391KB     166.  3520    28      168ms
 #> # ℹ 4 more variables: result <list>, memory <list>, time <list>, gc <list>
 
 ### Copy-on-modify
@@ -326,7 +326,7 @@ mark(reverse(x)) # Memory allocated, therefore x was copied before reversing
 #> # A tibble: 1 × 13
 #>   expression      min median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time
 #>   <bch:expr> <bch:tm> <bch:>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm>
-#> 1 reverse(x)    117µs  123µs     7680.     391KB     61.0  3399    27      443ms
+#> 1 reverse(x)    245µs  365µs     2811.     391KB     21.2   927     7      330ms
 #> # ℹ 4 more variables: result <list>, memory <list>, time <list>, gc <list>
 
 # The cppally preferred approach is to allocate a fresh vector or copy the
@@ -351,11 +351,11 @@ mark(
   cppally_no_copy_on_modify_reverse = cppally_reverse(x)
 )
 #> # A tibble: 3 × 13
-#>   expression      min median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time
-#>   <bch:expr>  <bch:t> <bch:>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm>
-#> 1 r_reverse     151µs  157µs     5804.     781KB     95.0  1527    25      263ms
-#> 2 cppally_co… 116.9µs  120µs     7701.     391KB     60.3  3448    27      448ms
-#> 3 cppally_no…  40.9µs   43µs    16381.     391KB    125.   5375    41      328ms
+#>   expression     min  median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time
+#>   <bch:expr> <bch:t> <bch:t>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm>
+#> 1 r_reverse  226.2µs 237.9µs     4008.     781KB     64.3  1185    19      296ms
+#> 2 cppally_c… 262.7µs 283.1µs     3484.     391KB     26.4  1581    12      454ms
+#> 3 cppally_n…  53.4µs  56.5µs    17378.     391KB    137.   5839    46      336ms
 #> # ℹ 4 more variables: result <list>, memory <list>, time <list>, gc <list>
 
 ### Speeding up template-heavy compilation
@@ -414,8 +414,8 @@ mark(
 #> # A tibble: 2 × 13
 #>   expression      min median `itr/sec` mem_alloc `gc/sec` n_itr  n_gc total_time
 #>   <bch:expr>   <bch:> <bch:>     <dbl> <bch:byt>    <dbl> <int> <dbl>   <bch:tm>
-#> 1 unrestricted  7.28s  7.28s     0.137        NA        0     1     0      7.28s
-#> 2 restricted    4.83s  4.83s     0.207        NA        0     1     0      4.83s
+#> 1 unrestricted 10.45s 10.45s    0.0957        NA        0     1     0     10.45s
+#> 2 restricted    7.28s  7.28s    0.137         NA        0     1     0      7.28s
 #> # ℹ 4 more variables: result <list>, memory <list>, time <list>, gc <list>
 
 sorted_unique(c(1, 1, 2, 2, 3, 3))

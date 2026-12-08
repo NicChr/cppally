@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">cppally</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,56 +42,57 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="cppally-development-version">cppally (development version)<a class="anchor" aria-label="anchor" href="#cppally-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="1.3.0" id="cppally-130">cppally 1.3.0<a class="anchor" aria-label="anchor" href="#cppally-130"></a></h2>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="bug-fixes-1-3-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-3-0"></a></h3>
 <ul><li>Fixed a bug where <code>str_paste()</code> and <code>str_collapse()</code> would garble latin1 strings (and native strings in a non-UTF-8 session) by copying their bytes directly into a UTF-8 marked <code>r_str</code>. They are now translated to UTF-8 first.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<h3 id="breaking-changes-1-3-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-1-3-0"></a></h3>
 <ul><li><p><code>roll</code> has been changed from an <code>enum</code> to an <code>enum class</code>. Values must be qualified (e.g. <code>roll::away</code>) and will not implicitly convert to plain integer types like <code>int</code>.</p></li>
 <li><p><code>r_psxct</code> is now timezone aware. Previously all date-times were treated as UTC. Now date-times can be handled in other timezones (from IANA tzdb). Any operation that requires a clock time (e.g. <code>hour()</code>) may return a different result than before.</p></li>
 <li><p>A missing “tzone” attribute used to mean UTC, it now means the session timezone.</p></li>
 <li><p>An unrecognised timezone now results in <code>NA</code> instead of being treated as UTC.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="other-changes-development-version">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-development-version"></a></h3>
+<h3 id="other-changes-1-3-0">Other changes<a class="anchor" aria-label="anchor" href="#other-changes-1-3-0"></a></h3>
 <ul><li>Minimum R dependency has been lowered from R 4.5.0 to R 4.3.0.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<h3 id="new-features-1-3-0">New features<a class="anchor" aria-label="anchor" href="#new-features-1-3-0"></a></h3>
 <ul><li><p>Timezone handling (see Timezones)</p></li>
 <li><p>Registering functions with default arguments (see Default arguments)</p></li>
 <li><p>Strings are now compared by their text across the API (see Encoding-aware strings)</p></li>
 <li><p>New <code>r_date</code> and <code>r_psxct</code> member <code>quarter()</code></p></li>
+<li><p>New function <code>floor_div()</code> to mimic R’s <code>%/%</code> operator</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="improvements-development-version">Improvements<a class="anchor" aria-label="anchor" href="#improvements-development-version"></a></h3>
+<h3 id="improvements-1-3-0">Improvements<a class="anchor" aria-label="anchor" href="#improvements-1-3-0"></a></h3>
 <ul><li><p><code><a href="../reference/cpp_source.html">cpp_source()</a></code> now runs <code>[[cppally::init]]</code> calls when the code is loaded.</p></li>
 <li><p>Better <code>NaN</code> preservation in double arithmetic, e.g. <code>r_dbl::nan() / 2</code> = <code>r_dbl::nan()</code></p></li>
 <li><p>The year/month/day/hour/minute/second constructor for <code>r_psxct()</code> now defaults hour, minute and second to 0. E.g. <code>r_psxct(2026, 1, 1)</code> is 2026-01-01 00:00:00 UTC.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="timezones-development-version">Timezones<a class="anchor" aria-label="anchor" href="#timezones-development-version"></a></h3>
+<h3 id="timezones-1-3-0">Timezones<a class="anchor" aria-label="anchor" href="#timezones-1-3-0"></a></h3>
 <p>cppally now supports timezone handling with date-times (<code>r_psxct</code>).</p>
 <div class="section level4">
-<h4 id="timezone-data-development-version">Timezone data<a class="anchor" aria-label="anchor" href="#timezone-data-development-version"></a></h4>
+<h4 id="timezone-data-1-3-0">Timezone data<a class="anchor" aria-label="anchor" href="#timezone-data-1-3-0"></a></h4>
 <p>The IANA timezone database 2026f is embedded and compressed in <code>tzdata.h</code>. Each cppally version ships with a <strong>fixed</strong> IANA timezone database, which may differ from R’s, though in practice this is unlikely to matter.</p>
 <p>Newer timezone database versions may be released with newer versions of cppally.</p>
 </div>
 <div class="section level4">
-<h4 id="opting-out-of-the-timezone-database-development-version">Opting out of the timezone database<a class="anchor" aria-label="anchor" href="#opting-out-of-the-timezone-database-development-version"></a></h4>
+<h4 id="opting-out-of-the-timezone-database-1-3-0">Opting out of the timezone database<a class="anchor" aria-label="anchor" href="#opting-out-of-the-timezone-database-1-3-0"></a></h4>
 <p>Packages that do not need date-times or only need UTC can opt out with <code><a href="../reference/use_without_tzdb.html">cppally::use_without_tzdb()</a></code>, a function that defines the <code>CPPALLY_WITHOUT_TZDB</code> flag. This can speed up compilation and reduce binary sizes. With this flag enabled, everything works the same except for non-UTC clock times, e.g. <code>hour()</code> on an <code>r_psxct</code> with timezone <code>"Europe/London"</code> returns <code>NA</code>.</p>
 </div>
 <div class="section level4">
-<h4 id="ambiguous-and-non-existent-clock-times-development-version">Ambiguous and non-existent clock times<a class="anchor" aria-label="anchor" href="#ambiguous-and-non-existent-clock-times-development-version"></a></h4>
+<h4 id="ambiguous-and-non-existent-clock-times-1-3-0">Ambiguous and non-existent clock times<a class="anchor" aria-label="anchor" href="#ambiguous-and-non-existent-clock-times-1-3-0"></a></h4>
 <p>Ambiguous and non-existent clock times produce <code>NA</code> by default (except when rounding). Specify a <code>roll</code> option to either <code>on_impossible</code> or <code>on_ambiguous</code> to handle these.</p>
 <p>New option <code>roll::boundary</code> that rolls to the start of the interval after the transition (start of next month or new UTC offset).</p>
 <p>For example, <code>r_psxct(2026, 1, 30, 12, 0, 0).add&lt;"months"&gt;(1, roll::boundary)</code> (30 Jan noon) returns <code>r_psxct(2026, 3, 1, 0, 0, 0)</code> (1 Mar midnight), whereas <code>r_psxct(2026, 1, 30, 12, 0, 0).add&lt;"months"&gt;(1, roll::forward)</code> returns <code>r_psxct(2026, 3, 1, 12, 0, 0)</code> (1 Mar noon), preserving the time of day.</p>
 <p>New option <code>roll::offset</code> that uses the original date-time’s UTC offset to resolve ambiguous and non-existent date-times. For example, consider calling <code>using_clock()</code> with <code>on_ambiguous = roll::offset</code> on a date-time with offset BST. If the operation lands in an ambiguous DST overlap, <code>roll::offset</code> resolves to the BST reading of that clock time. Likewise if the date-time started in GMT and the clock operation landed in the overlap, it resolves to the GMT reading. If neither side of the overlap contains the original offset, then <code>NA</code> is returned.</p>
 </div>
 <div class="section level4">
-<h4 id="rounding-date-times-development-version">Rounding date-times<a class="anchor" aria-label="anchor" href="#rounding-date-times-development-version"></a></h4>
+<h4 id="rounding-date-times-1-3-0">Rounding date-times<a class="anchor" aria-label="anchor" href="#rounding-date-times-1-3-0"></a></h4>
 <p><code><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor()</a></code>, <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">ceiling()</a></code> and <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">round()</a></code> always round the clock time. Ambiguous and non-existent times are handled automatically, so <code>NA</code> is <strong>not returned</strong> in these cases.</p>
 <ul><li>In a gap (non-existent date-time): roll to the transition boundary.</li>
 <li>In an overlap (ambiguous date-time): sub-day units (smaller than a day) keep the UTC offset of the pre-rounded date-time. Days and larger units use the first occurrence.</li>
@@ -107,7 +108,7 @@
 <span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>havana_noon<span class="op">.</span>floor<span class="op">&lt;</span><span class="st">"days"</span><span class="op">&gt;()</span> <span class="co">// 2024-11-03 00:00:00 CDT, the first midnight</span></span></code></pre></div>
 </div>
 <div class="section level4">
-<h4 id="new-r_psxct-members-development-version">New <code>r_psxct</code> members<a class="anchor" aria-label="anchor" href="#new-r_psxct-members-development-version"></a></h4>
+<h4 id="new-r_psxct-members-1-3-0">New <code>r_psxct</code> members<a class="anchor" aria-label="anchor" href="#new-r_psxct-members-1-3-0"></a></h4>
 <ul><li>
 <code>tzone()</code> - Returns the timezone as a C string (<code>const char*</code>)</li>
 <li>
@@ -130,7 +131,7 @@
 <code>is_dst()</code> - Checks if the date-time is in Daylight Saving Time</li>
 </ul></div>
 <div class="section level4">
-<h4 id="timeline-development-version"><code>timeline</code><a class="anchor" aria-label="anchor" href="#timeline-development-version"></a></h4>
+<h4 id="timeline-1-3-0"><code>timeline</code><a class="anchor" aria-label="anchor" href="#timeline-1-3-0"></a></h4>
 <p>New <code>enum class timeline</code>, an optional template argument of <code>add&lt;&gt;</code> and <code>time_diff&lt;&gt;</code>, with three options:</p>
 <ul><li>
 <code>timeline::automatic</code>: Chooses <code>stopwatch</code> (seconds-based) for sub-day units, otherwise <code>clock</code> (clock time)</li>
@@ -170,16 +171,16 @@
 <p>Users of the R package lubridate might be surprised to find a small difference in the number of seconds in an average month. A lubridate duration month <code>lubridate::dmonths(1)</code> is 2629800 seconds whereas a cppally stopwatch month is 2629746 seconds. lubridate uses the Julian calendar (365.25 days/year) for <code>dmonths()</code> and <code>dyears()</code>, whereas cppally uses the Gregorian calendar (365.2425 days/year), which also matches <code>std::chrono::months</code> and <code>std::chrono::years</code>.</p>
 </div>
 <div class="section level4">
-<h4 id="date-time-comparisons-development-version">Date-time comparisons<a class="anchor" aria-label="anchor" href="#date-time-comparisons-development-version"></a></h4>
+<h4 id="date-time-comparisons-1-3-0">Date-time comparisons<a class="anchor" aria-label="anchor" href="#date-time-comparisons-1-3-0"></a></h4>
 <p><code>==</code> and <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> compare UTC time as before, so an <code>r_psxct</code> in one timezone is identical to an <code>r_psxct</code> in a different timezone, provided they have the same UTC time.</p>
 </div>
 <div class="section level4">
-<h4 id="core-attributes-development-version">Core attributes<a class="anchor" aria-label="anchor" href="#core-attributes-development-version"></a></h4>
+<h4 id="core-attributes-1-3-0">Core attributes<a class="anchor" aria-label="anchor" href="#core-attributes-1-3-0"></a></h4>
 <ul><li>New <code>r_vec</code> member <code>copy_core_attrs_from</code>. This copies the attributes of a vector that make up its identity. Currently, this is “tzone” for date-time vectors (<code>r_vec&lt;r_psxct&gt;</code>), and “class” for Date vectors (<code>r_vec&lt;r_date&gt;</code>), date-time vectors (<code>r_vec&lt;r_psxct&gt;</code>), and 64-bit integer vectors (<code>r_vec&lt;r_int64&gt;</code>). Since class is fixed by the C++ type, in practice this only copies “tzone” between date-time vectors. For all other types it’s a no-op, making it safe to call in generic code.</li>
 </ul></div>
 </div>
 <div class="section level3">
-<h3 id="default-arguments-development-version">Default arguments<a class="anchor" aria-label="anchor" href="#default-arguments-development-version"></a></h3>
+<h3 id="default-arguments-1-3-0">Default arguments<a class="anchor" aria-label="anchor" href="#default-arguments-1-3-0"></a></h3>
 <p>Registering C++ functions to R with default arguments is now supported.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cppally.hpp&gt;</span></span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> cppally<span class="op">;</span></span>
@@ -247,7 +248,7 @@
 <span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>[<span class="dv">1</span>] <span class="cn">TRUE</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="encoding-aware-strings-development-version">Encoding-aware strings<a class="anchor" aria-label="anchor" href="#encoding-aware-strings-development-version"></a></h3>
+<h3 id="encoding-aware-strings-1-3-0">Encoding-aware strings<a class="anchor" aria-label="anchor" href="#encoding-aware-strings-1-3-0"></a></h3>
 <p>Strings are now compared by their text (like base R). This means that strings containing the same text are now equal even if their bytes differ (e.g. Latin-1 “é” vs UTF-8 “é”).</p>
 <ul><li><p>New <code>enum</code> class <code>str_encoding</code> with values <code>native</code>, <code>utf8</code>, <code>latin1</code>, <code>bytes</code> and <code>unsupported</code>.</p></li>
 <li><p><code>==</code>, <code>!=</code> and <code><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical()</a></code> now compare string text. Previously they compared <code>CHARSXP</code> pointer addresses. This means that non-ASCII strings like <code>"é"</code> will be considered equal, whether they are encoded as Latin-1, native (unknown), or UTF-8.</p></li>

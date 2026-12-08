@@ -1,6 +1,6 @@
 # Changelog
 
-## cppally (development version)
+## cppally 1.3.0
 
 ### Bug fixes
 
@@ -40,6 +40,8 @@
   Encoding-aware strings)
 
 - New `r_date` and `r_psxct` member `quarter()`
+
+- New function `floor_div()` to mimic R’s `%/%` operator
 
 ### Improvements
 
