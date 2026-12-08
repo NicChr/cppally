@@ -26,10 +26,28 @@
 - An unrecognised timezone now results in `NA` instead of being treated
   as UTC.
 
+### Other changes
+
+- Minimum R dependency has been lowered from R 4.5.0 to R 4.3.0.
+
+### New features
+
+- Timezone handling (see Timezones)
+
+- Registering functions with default arguments (see Default arguments)
+
+- Strings are now compared by their text across the API (see
+  Encoding-aware strings)
+
+- New `r_date` and `r_psxct` member `quarter()`
+
 ### Improvements
 
 - [`cpp_source()`](https://nicchr.github.io/cppally/reference/cpp_source.md)
   now runs `[[cppally::init]]` calls when the code is loaded.
+
+- Better `NaN` preservation in double arithmetic,
+  e.g. `r_dbl::nan() / 2` = `r_dbl::nan()`
 
 - The year/month/day/hour/minute/second constructor for `r_psxct()` now
   defaults hour, minute and second to 0. E.g. `r_psxct(2026, 1, 1)` is
@@ -83,6 +101,32 @@ Likewise if the date-time started in GMT and the clock operation landed
 in the overlap, it resolves to the GMT reading. If neither side of the
 overlap contains the original offset, then `NA` is returned.
 
+#### Rounding date-times
+
+[`floor()`](https://rdrr.io/r/base/Round.html),
+[`ceiling()`](https://rdrr.io/r/base/Round.html) and
+[`round()`](https://rdrr.io/r/base/Round.html) always round the clock
+time. Ambiguous and non-existent times are handled automatically, so
+`NA` is **not returned** in these cases.
+
+- In a gap (non-existent date-time): roll to the transition boundary.
+- In an overlap (ambiguous date-time): sub-day units (smaller than a
+  day) keep the UTC offset of the pre-rounded date-time. Days and larger
+  units use the first occurrence.
+
+``` cpp
+// Clocks go back at 2AM BST, so 1am happens twice that day
+r_psxct first_130 = r_psxct(2024, 10, 27, 0, 30, 0.0).with_tzone("Europe/London");  // 01:30 BST
+r_psxct second_130 = r_psxct(2024, 10, 27, 1, 30, 0.0).with_tzone("Europe/London"); // 01:30 GMT
+
+first_130.floor<"hours">()  // 2024-10-27 01:00:00 BST
+second_130.floor<"hours">() // 2024-10-27 01:00:00 GMT
+
+// Havana's clocks go back an hour at 01:00 CDT, so midnight happens twice that day
+r_psxct havana_noon = r_psxct(2024, 11, 3, 17, 0, 0.0).with_tzone("America/Havana"); // 12:00 CST
+havana_noon.floor<"days">() // 2024-11-03 00:00:00 CDT, the first midnight
+```
+
 #### New `r_psxct` members
 
 - `tzone()` - Returns the timezone as a C string (`const char*`)
@@ -94,6 +138,9 @@ overlap contains the original offset, then `NA` is returned.
 - `replace_tzone()` - Same clock time, new timezone (usually a different
   UTC time)
 - `using_clock()` - Apply a function to the clock time
+- `session_tzone()` - Current session timezone
+- `is_valid_tzone()` - Checks if timezone is valid
+- `is_dst()` - Checks if the date-time is in Daylight Saving Time
 
 #### `timeline`
 

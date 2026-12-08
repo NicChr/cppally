@@ -26,7 +26,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/NicChr/cppally/blob/feature/timezones/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/NicChr/cppally/blob/main/DESCRIPTION)
 
 Christofides N (2026). *cppally: A 'C++20' API for R*. R package version
 1.2.1.9000, <https://nicchr.github.io/cppally/>.
