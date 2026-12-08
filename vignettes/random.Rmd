@@ -44,12 +44,12 @@ using namespace cppally;
 not_cran <- function(){
  nzchar(Sys.getenv("CI")) || identical(Sys.getenv("NOT_CRAN"), "true") 
 }
-cpp_source <- function(..., code, debug = TRUE, env = parent.frame()){
+cpp_source <- function(..., code, debug = TRUE, tzdb = FALSE, env = parent.frame()){
   preamble <- c("#include <cppally.hpp>", "using namespace cppally;")
   code <- paste(c(preamble, code), collapse = "\n")
   tryCatch(
     cppally::cpp_source(
-      debug = debug, env = env, code = code, ...), 
+      debug = debug, tzdb = tzdb, env = env, code = code, ...), 
     error = function(e) {
       
       if (not_cran()){
