@@ -58,8 +58,9 @@ inline constexpr bool mul_overflow(I a, I b, I& out) noexcept {
 // Floored quotient, matching R's %/%
 template <CppIntegerType I>
 inline constexpr I floor_div_impl(I a, I b) noexcept {
+  I r = a % b;
   I q = a / b;
-  if ((a % b) != 0 && ((a > 0) != (b > 0))){
+  if (r != 0 && ((a > 0) != (b > 0))){
     --q;
   }
   return q;
