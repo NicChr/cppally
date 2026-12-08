@@ -35,6 +35,8 @@ result than before.
 
 - New `r_date` and `r_psxct` member `quarter()`
 
+- New function `floor_div()` to mimic R's `%/%` operator
+
 ## Improvements
 
 - `cpp_source()` now runs `[[cppally::init]]` calls when the code is loaded.
