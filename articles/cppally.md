@@ -950,9 +950,9 @@ r_psxct get_now(){
 ``` r
 
 get_today()
-#> [1] "2026-12-08"
+#> [1] "2026-12-09"
 get_now()
-#> [1] "2026-12-08 16:22:23 UTC"
+#> [1] "2026-12-09 16:06:54 UTC"
 ```
 
 #### Adding days, months, and years
@@ -1341,7 +1341,7 @@ r_date r_get_today(){
 ``` r
 
 r_get_today()
-#> [1] "2026-12-08"
+#> [1] "2026-12-09"
 ```
 
 To get a function from a specific package, use `pkg_env`, a helper that

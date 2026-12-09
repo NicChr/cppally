@@ -2,6 +2,8 @@
 
 ## cppally 1.3.0
 
+CRAN release: 2026-12-08
+
 ### Bug fixes
 
 - Fixed a bug where `str_paste()` and `str_collapse()` would garble
